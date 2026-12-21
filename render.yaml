@@ -3,6 +3,7 @@ services:
     name: qingming-wenjian
     runtime: node
     plan: free
+    autoDeploy: true
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     envVars:

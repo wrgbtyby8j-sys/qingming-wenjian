@@ -1,19 +1,20 @@
 'use strict';
-/** v0.2 雙客戶端 E2E：多人同步、聊天、伺服器判定、裝備/坐騎/副本/排行榜/NPC、重啟保存。 */
+/** v0.3 雙客戶端 E2E：放置修仙全系統、伺服器權威、組隊副本/AI 補位、離線收益、重啟保存。 */
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const WebSocket = require('ws');
+const { DatabaseSync } = require('node:sqlite');
 
 const PORT = 18787;
 const DB = path.join(os.tmpdir(), 'qingming-e2e-' + Date.now() + '.db');
 const base = `http://127.0.0.1:${PORT}`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let failures = 0;
+let failures = 0, passes = 0;
 function check(name, ok, extra = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-  if (!ok) failures++;
+  if (ok) passes++; else failures++;
 }
 function startServer() {
   const p = spawn('node', [path.join(__dirname, '..', 'server.js')],
@@ -43,173 +44,428 @@ function connect(token) {
     setTimeout(() => reject(new Error('welcome timeout')), 5000);
   });
 }
-const latestState = c => [...c.inbox].reverse().find(m => m.type === 'state');
+const send = (c, obj) => c.ws.send(JSON.stringify(obj));
 const latestSelf = c => [...c.inbox].reverse().find(m => m.type === 'self')?.you || c.welcome.you;
+const latestState = c => [...c.inbox].reverse().find(m => m.type === 'state');
+const latestTeam = c => [...c.inbox].reverse().find(m => m.type === 'team');
 async function waitFor(fn, timeoutMs, label) {
   const start = Date.now();
-  while (Date.now() - start < timeoutMs) { if (fn()) return true; await sleep(300); }
+  while (Date.now() - start < timeoutMs) { if (fn()) return true; await sleep(250); }
   console.log('  (waitFor timeout: ' + label + ')');
   return false;
 }
 
 (async () => {
+  const t0 = Date.now();
   let server = await startServer();
   try {
     const suffix = Date.now().toString().slice(-6);
     const u1 = 'tester_a' + suffix, u2 = 'tester_b' + suffix;
-    let r = await api('/api/register', { username: u1, password: 'secret1', charName: '測試劍客' + suffix.slice(-3), class: 'sword' });
+    const nameA = '測試劍客' + suffix.slice(-3), nameB = '測試丹修' + suffix.slice(-3);
+    let r = await api('/api/register', { username: u1, password: 'secret1', charName: nameA, class: 'sword' });
     check('註冊帳號 A', r.status === 201);
-    r = await api('/api/register', { username: u2, password: 'secret2', charName: '測試丹修' + suffix.slice(-3), class: 'pill' });
+    r = await api('/api/register', { username: u2, password: 'secret2', charName: nameB, class: 'pill' });
     check('註冊帳號 B', r.status === 201);
     r = await api('/api/login', { username: u1, password: 'wrong-password' });
     check('錯誤密碼被拒絕', r.status === 401);
-    const t1 = (await api('/api/login', { username: u1, password: 'secret1' })).data.token;
-    const t2 = (await api('/api/login', { username: u2, password: 'secret2' })).data.token;
-    check('兩帳號登入取得 token', !!t1 && !!t2);
+    const loginA = await api('/api/login', { username: u1, password: 'secret1' });
+    const loginB = await api('/api/login', { username: u2, password: 'secret2' });
+    const t1 = loginA.data.token, t2 = loginB.data.token;
+    check('兩帳號登入取得 token 與角色摘要', !!t1 && !!t2 && loginA.data.character.name === nameA);
 
     const A = await connect(t1);
     const B = await connect(t2);
-    await sleep(400);
-    check('welcome 含 NPC 與排行榜', A.welcome.npcs.length >= 2 && !!A.welcome.leaderboard.power);
-    check('A 看得到 B 在線', latestState(A).players.length === 2, `players=${latestState(A).players.length}`);
-    check('線上人數顯示 2', latestState(A).online === 2);
+    send(A, { type: 'stage_auto', on: false });
+    send(B, { type: 'stage_auto', on: false });
+    await sleep(600);
 
-    const beforeX = latestState(B).players.find(p => p.id === A.welcome.you.id).x;
-    for (let i = 0; i < 10; i++) { A.ws.send(JSON.stringify({ type: 'move', dx: 1, dy: 0 })); await sleep(100); }
-    A.ws.send(JSON.stringify({ type: 'move', dx: 0, dy: 0 }));
-    await sleep(300);
-    const afterX = latestState(B).players.find(p => p.id === A.welcome.you.id).x;
-    check('移動同步（B 看到 A 移動）', afterX > beforeX + 50, `x ${beforeX} -> ${afterX}`);
+    const you = A.welcome.you;
+    const youFields = ['id', 'name', 'class', 'classLabel', 'level', 'realmName', 'power', 'atk', 'maxHp', 'hp',
+      'stones', 'aura', 'cultivation', 'cultivationNeed', 'breakthroughRate', 'pills', 'toxicity', 'toxicityCap',
+      'caveLevel', 'caveCost', 'mountUnlocked', 'mountLevel', 'mountFeedCost', 'stage', 'chapter', 'stageName',
+      'kills', 'dungeonClears', 'school', 'skills', 'inventory', 'offline', 'daily', 'achievements', 'sect',
+      'autoStage', 'speed', 'teamCode'];
+    check('welcome 欄位完整（you/players/leaderboard/worldBoss/team）',
+      youFields.every(f => f in you) && B.welcome.online === 2 && B.welcome.players.length === 2
+      && !!A.welcome.leaderboard.stage && !!A.welcome.worldBoss.name && A.welcome.team === null);
+    check('新角色初始：煉氣一層、3 顆丹藥、洞府 1 級、第 1 關、突破率 95',
+      you.realmName === '煉氣一層' && you.pills === 3 && you.caveLevel === 1 && you.stage === 1
+      && you.breakthroughRate === 95 && you.skills.length === 6 && you.offline === null && you.sect === null,
+      `realm=${you.realmName} pills=${you.pills} stageName=${you.stageName}`);
+    const battle0 = A.inbox.find(m => m.type === 'battle');
+    check('welcome 後收到 battle（第 1 關敵人/元素/血量）',
+      !!battle0 && battle0.stage === 1 && ['sword', 'fire', 'thunder'].includes(battle0.enemy.element)
+      && battle0.enemy.hp > 0 && battle0.playerMaxHp > 0,
+      battle0 ? `${battle0.stageName} ${battle0.enemy.name} ${battle0.enemy.element}` : 'no battle');
 
-    A.ws.send(JSON.stringify({ type: 'chat', text: '道友你好，一起打妖王嗎？' }));
-    await sleep(400);
-    check('全服聊天同步到 B', B.inbox.some(m => m.type === 'chat' && m.text.includes('一起打妖王')));
-
-    // NPC 每日獎勵（先走回長老附近，伺服器驗距離）
-    for (let i = 0; i < 30; i++) {
-      const meP = latestState(A).players.find(p => p.id === A.welcome.you.id);
-      const dx = 520 - meP.x, dy = 520 - meP.y, d = Math.hypot(dx, dy);
-      if (d < 120) break;
-      A.ws.send(JSON.stringify({ type: 'move', dx: dx / d, dy: dy / d }));
-      await sleep(120);
-    }
-    A.ws.send(JSON.stringify({ type: 'move', dx: 0, dy: 0 }));
-    await sleep(300);
-    const stones0 = latestSelf(A).stones;
-    A.ws.send(JSON.stringify({ type: 'npc', npcId: 'elder' }));
-    await sleep(500);
-    check('NPC 對話與每日獎勵入帳',
-      A.inbox.some(m => m.type === 'npc_dialog') && latestSelf(A).stones > stones0,
-      `stones ${stones0} -> ${latestSelf(A).stones}`);
-
-    // 手動戰鬥假傷害被擋
-    let hits = 0;
-    for (let i = 0; i < 25 && hits === 0; i++) {
-      const st = latestState(A);
-      const meP = st.players.find(p => p.id === A.welcome.you.id);
-      const near = st.monsters.filter(m => !m.boss).sort((a, b) =>
-        Math.hypot(a.x - meP.x, a.y - meP.y) - Math.hypot(b.x - meP.x, b.y - meP.y))[0];
-      if (near) {
-        const dx = near.x - meP.x, dy = near.y - meP.y, d = Math.hypot(dx, dy) || 1;
-        A.ws.send(JSON.stringify({ type: 'move', dx: dx / d, dy: dy / d }));
-        if (d < 220) A.ws.send(JSON.stringify({ type: 'attack', dmg: 999999, stones: 999999 }));
-      }
-      await sleep(550);
-      hits = A.inbox.filter(m => m.type === 'hit' && m.attacker === A.welcome.you.id).length;
-    }
-    const hitMsgs = A.inbox.filter(m => m.type === 'hit');
-    check('攻擊命中且傷害由伺服器判定（假 999999 被忽略）',
-      hits > 0 && hitMsgs.every(m => m.dmg < 200), `hits=${hits} dmg=${hitMsgs.map(m => m.dmg).join(',')}`);
-
-    // 自動戰鬥打到坐騎解鎖 + 掉裝備
-    A.ws.send(JSON.stringify({ type: 'auto', on: true }));
-    const gotLootAndMount = await waitFor(() => {
-      const s = latestSelf(A);
-      return s.kills >= 3 && s.inventory.length >= 1;
-    }, 90000, 'auto kills>=3 + loot');
-    A.ws.send(JSON.stringify({ type: 'auto', on: false }));
-    await sleep(400);
+    // 放置收益隨時間增加
+    const aura0 = latestSelf(A).aura, cult0 = latestSelf(A).cultivation;
+    await sleep(2600);
     let self = latestSelf(A);
-    check('自動戰鬥擊殺並掉落裝備', gotLootAndMount && self.inventory.length >= 1,
-      `kills=${self.kills} items=${self.inventory.length} ${self.inventory.map(i => i.quality + i.name).join(',')}`);
-    check('蒼龍坐騎免費解鎖（擊殺達標）', self.mountUnlocked === true);
+    check('放置收益：靈氣與修為隨時間增加', self.aura > aura0 && self.cultivation >= cult0,
+      `aura ${aura0}->${self.aura} cultivation ${cult0}->${self.cultivation}`);
 
-    // 穿戴裝備戰力/屬性上升；假裝備 id 被擋
-    const item = self.inventory[0];
-    const powerBefore = self.power, atkBefore = self.atk;
-    A.ws.send(JSON.stringify({ type: 'equip', itemId: 99999999 }));
+    // 吐納 + 假數值忽略
+    const stonesBeforeCult = self.stones, cultBeforeCult = self.cultivation;
+    send(A, { type: 'cultivate', dmg: 999999, stones: 999999, cultivation: 999999 });
+    await sleep(600);
+    self = latestSelf(A);
+    check('cultivate 吐納加修為，假 stones/cultivation 被忽略',
+      self.cultivation > cultBeforeCult && self.cultivation < cultBeforeCult + 200 && self.stones === stonesBeforeCult,
+      `cultivation ${cultBeforeCult}->${self.cultivation} stones=${self.stones}`);
+
+    // 服丹與丹毒
+    const pills0 = self.pills, tox0 = self.toxicity, cultBeforePill = self.cultivation;
+    send(A, { type: 'use_pill' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('use_pill 加修為、丹藥-1、丹毒上升',
+      self.pills === pills0 - 1 && self.toxicity === tox0 + 2 && self.cultivation > cultBeforePill,
+      `pills ${pills0}->${self.pills} toxicity=${self.toxicity}/${self.toxicityCap}`);
+
+    // 突破（失敗扣修為可重試補修為，成功率 95%）
+    let breakthroughOk = false;
+    for (let attempt = 0; attempt < 8 && latestSelf(A).level < 2; attempt++) {
+      let guard = 0;
+      while (latestSelf(A).cultivation < latestSelf(A).cultivationNeed && guard++ < 20) {
+        send(A, { type: 'cultivate' }); await sleep(400);
+        if (latestSelf(A).cultivation < latestSelf(A).cultivationNeed && latestSelf(A).pills > 0 && guard % 4 === 0) {
+          send(A, { type: 'use_pill' }); await sleep(400);
+        }
+      }
+      const mark = A.inbox.length;
+      send(A, { type: 'breakthrough' });
+      await sleep(600);
+      const ev = A.inbox.slice(mark).find(m => m.type === 'breakthrough');
+      if (ev && ev.success) breakthroughOk = true;
+    }
+    self = latestSelf(A);
+    check('breakthrough 成功升至煉氣二層（事件含 realmName/rate）',
+      breakthroughOk && self.level === 2 && self.realmName === '煉氣二層',
+      `level=${self.level} realm=${self.realmName}`);
+
+    // 三系神通免費切換（切火系克第 1 關劍系敵人）
+    send(A, { type: 'set_school', school: 'thunder' });
+    await sleep(400);
+    check('set_school 切換雷系', latestSelf(A).school === 'thunder');
+    send(A, { type: 'set_school', school: 'fire' });
+    await sleep(400);
+    self = latestSelf(A);
+    check('set_school 切換火系且神通清單含冷卻/解鎖狀態',
+      self.school === 'fire' && self.skills.filter(s => s.school === 'fire').every(s => 'cd' in s && 'cdLeft' in s && 'unlocked' in s));
+
+    // 簽到
+    const stonesBeforeSign = self.stones, pillsBeforeSign = self.pills;
+    send(A, { type: 'sign_in' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('sign_in 簽到獎勵入帳', self.daily.signInClaimed && self.stones === stonesBeforeSign + 100 && self.pills === pillsBeforeSign + 1,
+      `stones ${stonesBeforeSign}->${self.stones}`);
+    send(A, { type: 'sign_in' });
+    await sleep(400);
+    check('sign_in 同日不可重複領', latestSelf(A).stones === self.stones);
+
+    // 洞府升級
+    const caveBefore = latestSelf(A).caveLevel, stonesBeforeCave = latestSelf(A).stones, caveCost = latestSelf(A).caveCost;
+    send(A, { type: 'cave_upgrade' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('cave_upgrade 花靈石升洞府', self.caveLevel === caveBefore + 1 && self.stones === stonesBeforeCave - caveCost,
+      `cave ${caveBefore}->${self.caveLevel} stones ${stonesBeforeCave}->${self.stones}`);
+
+    // 宗門加入/捐獻/兌換
+    send(A, { type: 'sect_join', sect: '雲嵐宗' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('sect_join 加入宗門', !!self.sect && self.sect.name === '雲嵐宗' && self.sect.level >= 1);
+    const stonesBeforeDonate = self.stones;
+    send(A, { type: 'sect_donate' }); await sleep(400);
+    send(A, { type: 'sect_donate' }); await sleep(500);
+    self = latestSelf(A);
+    check('sect_donate 花靈石加貢獻', self.sect.contribution === 20 && self.stones === stonesBeforeDonate - 60,
+      `contribution=${self.sect.contribution}`);
+    const pillsBeforeExchange = self.pills;
+    send(A, { type: 'sect_exchange' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('sect_exchange 貢獻兌換丹藥', self.sect.contribution === 0 && self.pills === pillsBeforeExchange + 1);
+
+    // 自動闖關推進、掉落、坐騎解鎖（途中模擬玩家一鍵穿戴/突破/戰敗重開）
+    send(A, { type: 'set_speed', speed: 2 });
     await sleep(300);
+    check('set_speed 切換 ×2', latestSelf(A).speed === 2);
+    const hitMark = A.inbox.length;
+    send(A, { type: 'stage_auto', on: true });
+    let autoEquipped = false, lastAutoAction = 0;
+    const progressed = await waitFor(() => {
+      const s = latestSelf(A);
+      const now = Date.now();
+      if (now - lastAutoAction > 1500) {
+        lastAutoAction = now;
+        if (!s.autoStage) send(A, { type: 'stage_auto', on: true });
+        else if (!autoEquipped && s.inventory.length >= 1) { autoEquipped = true; send(A, { type: 'auto_equip' }); }
+        else if (s.cultivation >= s.cultivationNeed && s.level < 6) send(A, { type: 'breakthrough' });
+      }
+      return s.kills >= 8 && s.inventory.length >= 2 && s.stage >= 5;
+    }, 90000, 'auto stage kills>=8 items>=2');
+    send(A, { type: 'stage_auto', on: false });
+    await sleep(900);
+    self = latestSelf(A);
+    const playerHits = A.inbox.slice(hitMark).filter(m => m.type === 'hit' && m.from === 'player');
+    check('自動闖關推進 stage 並掉落裝備（loot 事件）',
+      progressed && self.stage >= 5 && self.inventory.length >= 2 && A.inbox.some(m => m.type === 'loot'),
+      `stage=${self.stage} kills=${self.kills} items=${self.inventory.length} level=${self.level}`);
+    check('hit 事件含傷害/暴擊/神通/元素，火克劍 counter 生效',
+      playerHits.length > 0 && playerHits.every(m => m.dmg < 1000 && 'crit' in m && 'skill' in m && 'element' in m)
+      && playerHits.some(m => m.counter === true) && playerHits.some(m => m.skill),
+      `hits=${playerHits.length} skills=${[...new Set(playerHits.map(m => m.skill).filter(Boolean))].join(',')}`);
+    check('蒼龍坐騎擊殺達標免費解鎖', self.mountUnlocked === true);
+
+    // 掃蕩已通關關卡 + 冷卻防刷
+    const stonesBeforeSweep = self.stones;
+    send(A, { type: 'sweep' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('sweep 掃蕩給獎勵', self.stones > stonesBeforeSweep, `stones ${stonesBeforeSweep}->${self.stones}`);
+    const stonesAfterSweep = self.stones;
+    send(A, { type: 'sweep' });
+    await sleep(500);
+    check('sweep 冷卻中不可重複刷',
+      latestSelf(A).stones === stonesAfterSweep
+      && A.inbox.some(m => m.type === 'notice' && m.text.includes('掃蕩冷卻')));
+
+    // 裝備分解/穿戴/一鍵穿戴/強化；假裝備 id 拒絕
+    const unequipped = latestSelf(A).inventory.find(i => !i.equipped);
+    if (unequipped) {
+      const st = latestSelf(A).stones;
+      send(A, { type: 'decompose', itemId: unequipped.id });
+      await sleep(500);
+      self = latestSelf(A);
+      check('decompose 分解未穿戴裝備換靈石',
+        !self.inventory.some(i => i.id === unequipped.id) && self.stones > st,
+        `stones ${st}->${self.stones}`);
+    } else {
+      check('decompose 分解未穿戴裝備換靈石', false, '無未穿戴裝備可分解');
+    }
+    send(A, { type: 'equip', itemId: 99999999 });
+    await sleep(400);
     check('假裝備 id 被伺服器拒絕', A.inbox.some(m => m.type === 'notice' && m.text.includes('裝備不存在')));
-    A.ws.send(JSON.stringify({ type: 'equip', itemId: item.id }));
+    const itemToEquip = latestSelf(A).inventory[0];
+    send(A, { type: 'equip', itemId: itemToEquip.id });
     await sleep(500);
     self = latestSelf(A);
-    check('穿戴裝備後屬性/戰力上升',
-      self.inventory.find(i => i.id === item.id)?.equipped && (self.power > powerBefore || self.atk > atkBefore),
-      `power ${powerBefore} -> ${self.power} atk ${atkBefore} -> ${self.atk}`);
-
-    // 強化花靈石
-    const stonesBeforeEnh = self.stones;
-    A.ws.send(JSON.stringify({ type: 'enhance', itemId: item.id }));
+    check('equip 穿戴裝備', self.inventory.find(i => i.id === itemToEquip.id)?.equipped === true);
+    const powerBeforeAuto = self.power;
+    send(A, { type: 'auto_equip' });
     await sleep(500);
     self = latestSelf(A);
-    check('強化裝備花靈石且等級+1',
-      self.inventory.find(i => i.id === item.id)?.enhance === 1 && self.stones < stonesBeforeEnh,
-      `stones ${stonesBeforeEnh} -> ${self.stones}`);
-
-    // 召喚坐騎
-    A.ws.send(JSON.stringify({ type: 'summon_mount' }));
+    check('auto_equip 一鍵穿戴每部位最強',
+      self.inventory.some(i => i.equipped) && self.power >= powerBeforeAuto, `power=${self.power}`);
+    const equippedItem = self.inventory.find(i => i.equipped);
+    const stonesBeforeEnh = self.stones, enhBefore = equippedItem.enhance;
+    send(A, { type: 'enhance', itemId: equippedItem.id });
     await sleep(500);
-    const riding = latestState(B).players.find(p => p.id === A.welcome.you.id)?.riding;
-    check('召喚蒼龍騎乘同步給其他玩家', riding === true);
-    A.ws.send(JSON.stringify({ type: 'summon_mount' }));
-    await sleep(300);
+    self = latestSelf(A);
+    check('enhance 強化花靈石等級+1',
+      self.inventory.find(i => i.id === equippedItem.id)?.enhance === enhBefore + 1 && self.stones < stonesBeforeEnh,
+      `stones ${stonesBeforeEnh}->${self.stones}`);
 
-    // 排行榜
-    A.ws.send(JSON.stringify({ type: 'leaderboard' }));
+    // 每日任務/懸賞/成就領取
+    self = latestSelf(A);
+    check('每日/懸賞進度達標（daily 物件）', self.daily.kills >= self.daily.killGoal && self.daily.bountyDone === true,
+      `dailyKills=${self.daily.kills}`);
+    let st = self.stones;
+    send(A, { type: 'daily_claim' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('daily_claim 每日擊殺獎勵', self.daily.claimed && self.stones === st + 80, `stones ${st}->${self.stones}`);
+    st = self.stones;
+    const pillsBeforeBounty = self.pills;
+    send(A, { type: 'bounty_claim' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('bounty_claim 懸賞獎勵', self.daily.bountyClaimed && self.stones === st + 120 && self.pills === pillsBeforeBounty + 1);
+    const ach = self.achievements.find(a => a.id === 'kill1');
+    st = self.stones;
+    send(A, { type: 'achievement_claim', id: 'kill1' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('achievement_claim 成就獎勵',
+      !!ach && self.achievements.find(a => a.id === 'kill1').claimed && self.stones === st + ach.reward,
+      `reward=${ach && ach.reward}`);
+    send(A, { type: 'achievement_claim', id: 'kill1' });
+    await sleep(400);
+    check('achievement_claim 不可重複領', latestSelf(A).stones === self.stones);
+
+    // 坐騎餵養
+    st = latestSelf(A).stones;
+    const feedCost = latestSelf(A).mountFeedCost;
+    send(A, { type: 'mount_feed' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('mount_feed 花靈石升坐騎等級', self.mountLevel === 1 && self.stones === st - feedCost,
+      `mountLevel=${self.mountLevel} stones ${st}->${self.stones}`);
+
+    // 世界妖王攻擊排行 + 假傷害忽略
+    await sleep(1100); // 確保 state 已更新
+    const bossBefore = latestState(A).worldBoss;
+    st = latestSelf(A).stones;
+    send(A, { type: 'boss_attack', dmg: 999999, stones: 999999 });
+    await sleep(700);
+    const bossAfter = latestState(A).worldBoss;
+    const myRank = bossAfter.ranking.find(x => x.name === nameA);
+    check('boss_attack 傷害由伺服器判定並進排行（假 999999 被忽略）',
+      bossAfter.hp < bossBefore.hp && bossAfter.hp > bossAfter.maxHp - 1000
+      && !!myRank && myRank.dmg < 1000 && latestSelf(A).stones === st,
+      `bossHp ${bossBefore.hp}->${bossAfter.hp} myDmg=${myRank && myRank.dmg}`);
+
+    // 全服聊天
+    send(A, { type: 'chat', text: '道友你好，一起組隊打妖王嗎？' });
+    await sleep(500);
+    check('全服聊天同步到 B', B.inbox.some(m => m.type === 'chat' && m.text.includes('一起組隊')));
+
+    // 排行榜（含 stage 榜）
+    send(A, { type: 'leaderboard' });
     await sleep(500);
     const lb = [...A.inbox].reverse().find(m => m.type === 'leaderboard')?.leaderboard;
-    check('排行榜含等級/戰力/擊殺且有自己',
-      !!lb && lb.power.some(r => r.name === A.welcome.you.name) && lb.kills.length >= 1 && lb.level.length >= 1);
+    check('排行榜含等級/戰力/擊殺/關卡且有自己',
+      !!lb && lb.level.length >= 1 && lb.power.some(x => x.name === nameA)
+      && lb.kills.length >= 1 && lb.stage.some(x => x.name === nameA && x.stage >= 5));
 
-    // 副本：A 開、B 加入，雙人自動戰鬥通關
-    A.ws.send(JSON.stringify({ type: 'dungeon_start' }));
-    await sleep(400);
-    B.ws.send(JSON.stringify({ type: 'dungeon_start' }));
-    A.ws.send(JSON.stringify({ type: 'auto', on: true }));
-    B.ws.send(JSON.stringify({ type: 'auto', on: true }));
-    const cleared = await waitFor(() => latestSelf(A).dungeonClears >= 1, 120000, 'dungeon clear');
-    A.ws.send(JSON.stringify({ type: 'auto', on: false }));
-    B.ws.send(JSON.stringify({ type: 'auto', on: false }));
-    await sleep(400);
-    self = latestSelf(A);
-    check('副本波次+副本王通關結算', cleared && self.dungeonClears >= 1,
-      `clears=${self.dungeonClears} stones=${self.stones} kills=${self.kills}`);
-    const stonesBeforeRestart = self.stones;
-    const itemsBeforeRestart = self.inventory.length;
+    // 組隊：建立/加入/準備/開始/結算
+    send(A, { type: 'team_create', dungeon: 'boss' });
+    await sleep(500);
+    let teamMsg = latestTeam(A);
+    const code = teamMsg?.team?.code;
+    check('team_create 產生 4 位房間碼', !!code && code.length === 4 && latestSelf(A).teamCode === code, `code=${code}`);
+    send(B, { type: 'team_join', code });
+    await sleep(500);
+    teamMsg = latestTeam(A);
+    check('team_join 用房間碼加入（2 位真人）',
+      teamMsg.team.members.length === 2 && teamMsg.team.members.every(m => !m.isAI));
+    send(B, { type: 'team_ready' });
+    await sleep(500);
+    teamMsg = latestTeam(A);
+    check('team_ready 準備狀態同步', teamMsg.team.members.find(m => m.name === nameB)?.ready === true);
+    const clearsBeforeA = latestSelf(A).dungeonClears, clearsBeforeB = latestSelf(B).dungeonClears;
+    const resultMarkA = A.inbox.length, resultMarkB = B.inbox.length;
+    send(A, { type: 'team_start' });
+    const teamDone = await waitFor(() =>
+      A.inbox.slice(resultMarkA).some(m => m.type === 'team_result')
+      && B.inbox.slice(resultMarkB).some(m => m.type === 'team_result'), 40000, 'team_result');
+    const resultA = A.inbox.slice(resultMarkA).find(m => m.type === 'team_result');
+    const teamBattles = A.inbox.slice(resultMarkA).filter(m => m.type === 'team_battle');
+    check('組隊副本 3 波戰鬥廣播（team_battle）',
+      teamBattles.length >= 3 && teamBattles.some(m => m.wave === 3)
+      && teamBattles.every(m => m.enemy && m.members.length >= 2),
+      `battles=${teamBattles.length} waves=${[...new Set(teamBattles.map(m => m.wave))].join(',')}`);
+    check('組隊副本結算：排行/MVP/獎勵/dungeonClears+1',
+      teamDone && !!resultA && resultA.dungeonName === '妖王討伐'
+      && resultA.ranking.filter(x => x.mvp).length === 1 && resultA.rewards.stones > 0
+      && latestSelf(A).dungeonClears === clearsBeforeA + 1
+      && latestSelf(B).dungeonClears === clearsBeforeB + 1,
+      resultA ? `ranking=${resultA.ranking.map(x => x.name + ':' + x.dmg).join(',')}` : 'no result');
 
+    // 單人開打 AI 補位標示
+    send(B, { type: 'team_leave' });
+    await sleep(500);
+    check('team_leave 離隊', latestTeam(B)?.team === null && latestSelf(B).teamCode === null);
+    send(B, { type: 'team_create', dungeon: 'mist' });
+    await sleep(500);
+    const soloMark = B.inbox.length;
+    send(B, { type: 'team_start' });
+    const aiFilled = await waitFor(() => {
+      const t = latestTeam(B)?.team;
+      return t && t.started && t.members.length === 3 && t.members.filter(m => m.isAI).length === 2;
+    }, 5000, 'AI fill');
+    const soloTeam = latestTeam(B)?.team;
+    check('單人開打 AI 道友補位至 3 人且明確標示 isAI',
+      aiFilled && soloTeam.members.filter(m => m.isAI).every(m => m.name.startsWith('AI道友')),
+      soloTeam ? soloTeam.members.map(m => m.name).join(',') : 'no team');
+    const soloDone = await waitFor(() =>
+      B.inbox.slice(soloMark).some(m => m.type === 'team_result'), 40000, 'solo team_result');
+    const soloResult = B.inbox.slice(soloMark).find(m => m.type === 'team_result');
+    check('單人+AI 霧隱秘境結算含 AI 排行',
+      soloDone && !!soloResult && soloResult.dungeonName === '霧隱秘境'
+      && soloResult.ranking.some(x => x.isAI));
+    send(B, { type: 'team_leave' });
+    send(A, { type: 'team_leave' });
+    await sleep(500);
+
+    // 靜態資產路徑穿越防護
+    const trav = await fetch(base + '/assets/%2e%2e%2fserver.js');
+    const missing = await fetch(base + '/assets/no-such-asset-xyz.png');
+    check('GET /assets 防路徑穿越且不存在檔案回 404', trav.status === 404 && missing.status === 404,
+      `traversal=${trav.status} missing=${missing.status}`);
+
+    // 離線收益：斷線後改暫存 DB last_seen 為 2 小時前，重連領取且不可重複
+    const stonesBeforeOffline = latestSelf(A).stones;
+    A.ws.close();
+    await sleep(900);
+    let dbUpdated = false;
+    for (let i = 0; i < 15 && !dbUpdated; i++) {
+      try {
+        const tdb = new DatabaseSync(DB);
+        tdb.prepare('UPDATE characters SET last_seen=? WHERE name=?').run(Date.now() - 2 * 3600 * 1000, nameA);
+        tdb.close();
+        dbUpdated = true;
+      } catch { await sleep(300); }
+    }
+    check('測試前置：暫存 DB last_seen 改為 2 小時前', dbUpdated);
+    const A2 = await connect(t1);
+    send(A2, { type: 'stage_auto', on: false });
+    await sleep(500);
+    const offline = A2.welcome.you.offline;
+    check('重連產生離線收益待領（約 2 小時）',
+      !!offline && offline.seconds >= 7000 && offline.cultivation > 0 && offline.stones > 0,
+      offline ? JSON.stringify(offline) : 'offline=null');
+    const stonesBeforeClaim = latestSelf(A2).stones;
+    send(A2, { type: 'claim_offline' });
+    await sleep(600);
+    let self2 = latestSelf(A2);
+    check('claim_offline 入帳且待領清除',
+      self2.offline === null && self2.stones === stonesBeforeClaim + offline.stones,
+      `stones ${stonesBeforeClaim}->${self2.stones} (beforeOffline=${stonesBeforeOffline})`);
+    send(A2, { type: 'claim_offline' });
+    await sleep(600);
+    check('claim_offline 不可重複領', latestSelf(A2).stones === self2.stones);
+
+    // GM stats 版本
     const stats = await (await fetch(base + '/api/stats')).json();
-    check('GM 數據：線上/帳號/角色/版本', stats.online === 2 && stats.accounts === 2 && stats.characters === 2 && stats.version === '0.2.0',
-      JSON.stringify(stats));
+    check('GM 數據：線上/帳號/角色/版本 0.3.0',
+      stats.online === 2 && stats.accounts === 2 && stats.characters === 2 && stats.version === '0.3.0',
+      JSON.stringify({ online: stats.online, version: stats.version }));
 
-    A.ws.close(); B.ws.close();
-    await sleep(300);
-    server.kill('SIGTERM'); await sleep(500);
+    // 重啟保存
+    self2 = latestSelf(A2);
+    const snapshot = { stones: self2.stones, items: self2.inventory.length, level: self2.level,
+      stage: self2.stage, clears: self2.dungeonClears, mountLevel: self2.mountLevel,
+      caveLevel: self2.caveLevel, sect: self2.sect?.name, school: self2.school };
+    A2.ws.close(); B.ws.close();
+    await sleep(400);
+    server.kill('SIGTERM'); await sleep(600);
 
     server = await startServer();
     const relogin = await api('/api/login', { username: u1, password: 'secret1' });
     check('重啟後帳號可登入', !!relogin.data.token);
-    const A2 = await connect(relogin.data.token);
-    check('重啟後角色/裝備/坐騎/副本紀錄保留',
-      A2.welcome.you.stones === stonesBeforeRestart &&
-      A2.welcome.you.inventory.length === itemsBeforeRestart &&
-      A2.welcome.you.mountUnlocked === true &&
-      A2.welcome.you.dungeonClears >= 1,
-      `stones=${A2.welcome.you.stones} items=${A2.welcome.you.inventory.length} clears=${A2.welcome.you.dungeonClears}`);
-    A2.ws.close();
+    const A3 = await connect(relogin.data.token);
+    const you3 = A3.welcome.you;
+    check('重啟後角色/裝備/境界/關卡/副本/坐騎/洞府/宗門保留',
+      you3.stones === snapshot.stones && you3.inventory.length === snapshot.items
+      && you3.level === snapshot.level && you3.stage === snapshot.stage
+      && you3.dungeonClears === snapshot.clears && you3.mountLevel === snapshot.mountLevel
+      && you3.caveLevel === snapshot.caveLevel && you3.sect?.name === snapshot.sect
+      && you3.school === snapshot.school,
+      JSON.stringify(snapshot));
+    A3.ws.close();
   } finally {
     server.kill('SIGTERM');
-    try { fs.unlinkSync(DB); } catch {}
+    await sleep(300);
+    for (const suffix of ['', '-wal', '-shm', '-journal']) {
+      try { fs.unlinkSync(DB + suffix); } catch {}
+    }
   }
-  console.log(failures === 0 ? '\nALL TESTS PASSED' : `\n${failures} TEST(S) FAILED`);
+  console.log(`\n${passes} PASS, ${failures} FAIL, 耗時 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  console.log(failures === 0 ? 'ALL TESTS PASSED' : `${failures} TEST(S) FAILED`);
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error('E2E error:', e); process.exit(1); });

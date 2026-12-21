@@ -1,17 +1,1 @@
-{
-  "dependencies": {
-    "ws": "^8.18.0"
-  },
-  "description": "《青冥問劍》公開版 v0.2：3D宗門、裝備、蒼龍坐騎、副本、排行榜，伺服器權威真多人（原創，完全免費）",
-  "engines": {
-    "node": ">=22"
-  },
-  "name": "qingming-public",
-  "private": true,
-  "scripts": {
-    "start": "node server.js",
-    "test": "node test/e2e.js"
-  },
-  "type": "commonjs",
-  "version": "0.2.0"
-}
+{"dependencies":{"ws":"^8.18.0"},"description":"《青冥問劍》公開版 v0.3：放置修仙（吐納/突破/洞府/自動闖關/三系神通）＋真人組隊副本/世界妖王，伺服器權威（原創，完全免費、無儲值、無付費抽卡）","engines":{"node":">=22"},"name":"qingming-public","private":true,"scripts":{"start":"node server.js","test":"node test/e2e.js"},"type":"commonjs","version":"0.3.0"}
