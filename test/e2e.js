@@ -359,6 +359,10 @@ async function waitFor(fn, timeoutMs, label) {
       teamBattles.length >= 3 && teamBattles.some(m => m.wave === 3)
       && teamBattles.every(m => m.enemy && m.members.length >= 2),
       `battles=${teamBattles.length} waves=${[...new Set(teamBattles.map(m => m.wave))].join(',')}`);
+    check('team_battle hits 事件含每位隊員傷害/暴擊/元素（v0.4 動畫同步）',
+      teamBattles.every(m => Array.isArray(m.hits) && m.hits.length >= 1
+        && m.hits.every(h => h.name && h.dmg > 0 && typeof h.crit === 'boolean' && h.element)),
+      teamBattles[0] ? JSON.stringify(teamBattles[0].hits) : 'no battle');
     check('組隊副本結算：排行/MVP/獎勵/dungeonClears+1',
       teamDone && !!resultA && resultA.dungeonName === '妖王討伐'
       && resultA.ranking.filter(x => x.mvp).length === 1 && resultA.rewards.stones > 0
@@ -398,6 +402,12 @@ async function waitFor(fn, timeoutMs, label) {
     check('GET /assets 防路徑穿越且不存在檔案回 404', trav.status === 404 && missing.status === 404,
       `traversal=${trav.status} missing=${missing.status}`);
 
+    const homeHtml = await (await fetch(base + '/')).text();
+    check('首頁含 v0.4 空戰引擎與姿態資產（battleCanvas/teamCanvas/heroAtk/heroCast）',
+      homeHtml.includes('battleCanvas') && homeHtml.includes('teamCanvas')
+      && homeHtml.includes('heroAtk') && homeHtml.includes('heroCast')
+      && homeHtml.includes('BattleFX'), `bytes=${homeHtml.length}`);
+
     // 離線收益：斷線後改暫存 DB last_seen 為 2 小時前，重連領取且不可重複
     const stonesBeforeOffline = latestSelf(A).stones;
     A.ws.close();
@@ -432,8 +442,8 @@ async function waitFor(fn, timeoutMs, label) {
 
     // GM stats 版本
     const stats = await (await fetch(base + '/api/stats')).json();
-    check('GM 數據：線上/帳號/角色/版本 0.3.0',
-      stats.online === 2 && stats.accounts === 2 && stats.characters === 2 && stats.version === '0.3.0',
+    check('GM 數據：線上/帳號/角色/版本 0.4.0',
+      stats.online === 2 && stats.accounts === 2 && stats.characters === 2 && stats.version === '0.4.0',
       JSON.stringify({ online: stats.online, version: stats.version }));
 
     // 重啟保存

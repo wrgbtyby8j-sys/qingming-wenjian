@@ -457,6 +457,7 @@ function spawnTeamEnemy(team) {
 }
 function teamBattleTick(team) {
   const enemy = team.enemy;
+  const hits = [];
   for (const m of team.members) {
     if (enemy.hp <= 0) break;
     const crit = Math.random() < 0.15;
@@ -464,9 +465,11 @@ function teamBattleTick(team) {
     const dmg = Math.max(1, Math.round(m.atk * (0.85 + Math.random() * 0.4)
       * (crit ? 1.6 : 1) * (counter ? 1.3 : 1)));
     m.dmg += dmg; enemy.hp -= dmg;
+    hits.push({ name: m.name, isAI: !!m.isAI, dmg, crit, counter, element: m.school });
   }
   const battle = { type: 'team_battle', dungeonName: DUNGEONS[team.dungeon].name, wave: team.wave,
     enemy: { name: enemy.name, hp: Math.max(0, Math.ceil(enemy.hp)), maxHp: enemy.maxHp, element: enemy.element },
+    hits,
     members: team.members.map(m => ({ name: m.name, isAI: !!m.isAI, dmg: Math.round(m.dmg) })) };
   for (const m of team.members) if (!m.isAI) { const p = players.get(m.id); if (p) send(p.ws, battle); }
   if (enemy.hp > 0) return;
@@ -517,7 +520,7 @@ function stats() {
     characters: db.prepare('SELECT COUNT(*) c FROM characters').get().c,
     uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
     monsters: players.size, teams: teams.size,
-    worldBoss: worldBossState(), version: '0.3.0', serverTime: new Date().toISOString() };
+    worldBoss: worldBossState(), version: '0.4.0', serverTime: new Date().toISOString() };
 }
 const ASSET_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
   '.webp': 'image/webp', '.svg': 'image/svg+xml' };
@@ -1004,4 +1007,4 @@ setInterval(() => {
   if (secondTick % 10 === 0) for (const p of players.values()) saveCharacter(p);
 }, 1000);
 
-server.listen(PORT, () => console.log(`青冥問劍公開版 v0.3 啟動： http://localhost:${PORT} （GM 後台 /gm）`));
+server.listen(PORT, () => console.log(`青冥問劍公開版 v0.4 啟動： http://localhost:${PORT} （GM 後台 /gm）`));
