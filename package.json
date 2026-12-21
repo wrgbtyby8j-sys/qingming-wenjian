@@ -1,0 +1,1 @@
+{"dependencies":{"ws":"^8.18.0"},"description":"《青冥問劍》公開版 MVP：伺服器權威判定 + WebSocket 真多人（原創內容，完全免費）","engines":{"node":">=22"},"name":"qingming-public","private":true,"scripts":{"start":"node server.js","test":"node test/e2e.js"},"type":"commonjs","version":"0.1.0"}

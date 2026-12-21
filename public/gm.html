@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>青冥問劍 GM 後台</title>
+<style>body{font-family:"PingFang TC","Microsoft JhengHei",sans-serif;background:#0b1420;color:#e8f2ff;margin:0;padding:24px}
+h1{letter-spacing:2px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;max-width:860px}
+.card{background:#12233a;border:1px solid #2a4a73;border-radius:14px;padding:18px}.num{font-size:38px;font-weight:800;color:#7fd4ff}
+.lab{color:#9db8d6;font-size:14px;margin-top:4px}p{color:#9db8d6}</style></head>
+<body>
+<h1>青冥問劍・GM 後台</h1>
+<p>即時數據（每 2 秒更新）。公開版 MVP，本機/自架伺服器用，尚未公開上線。</p>
+<div class="grid">
+  <div class="card"><div class="num" id="online">-</div><div class="lab">線上人數</div></div>
+  <div class="card"><div class="num" id="accounts">-</div><div class="lab">帳號數</div></div>
+  <div class="card"><div class="num" id="characters">-</div><div class="lab">角色數</div></div>
+  <div class="card"><div class="num" id="monsters">-</div><div class="lab">場上妖獸</div></div>
+  <div class="card"><div class="num" id="uptime">-</div><div class="lab">伺服器運行時間</div></div>
+</div>
+<p id="time"></p>
+<script>
+async function tick(){ try{ const s=await (await fetch('/api/stats?key=' + encodeURIComponent(new URLSearchParams(location.search).get('key')||'') + '')).json();
+  online.textContent=s.online; accounts.textContent=s.accounts; characters.textContent=s.characters; monsters.textContent=s.monsters;
+  const h=Math.floor(s.uptimeSec/3600),m=Math.floor(s.uptimeSec%3600/60),sec=s.uptimeSec%60;
+  uptime.textContent=(h?h+'時':'')+m+'分'+sec+'秒'; time.textContent='伺服器時間 '+s.serverTime;
+}catch(e){ time.textContent='讀不到數據，伺服器可能未啟動'; } }
+tick(); setInterval(tick,2000);
+</script></body></html>

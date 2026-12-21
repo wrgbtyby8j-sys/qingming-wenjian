@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>青冥問劍・公開版</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;background:#0b1420;color:#e8f2ff}
+  #auth{max-width:380px;margin:8vh auto;padding:24px;background:#12233a;border:1px solid #2a4a73;border-radius:16px}
+  #auth h1{margin:0 0 4px;font-size:26px;letter-spacing:2px} #auth p{color:#9db8d6;font-size:14px}
+  input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #2a4a73;background:#0d1c30;color:#e8f2ff;font-size:16px}
+  button{background:#1d5fa8;font-weight:700;cursor:pointer} button:active{background:#2a76c9}
+  .row{display:flex;gap:8px} .err{color:#ff9d9d;min-height:20px;font-size:14px}
+  #game{display:none;position:fixed;inset:0}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .label{position:absolute;transform:translate(-50%,-100%);font-size:12px;text-shadow:0 1px 3px #000;white-space:nowrap;text-align:center}
+  .hpbar{width:44px;height:5px;background:#000a;border-radius:3px;margin:2px auto 0}.hpbar i{display:block;height:100%;background:#5be37d;border-radius:3px}
+  .boss .hpbar{width:90px}.boss .hpbar i{background:#ff5b5b}
+  #hud{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font-size:14px;text-shadow:0 1px 3px #000}
+  #chatbox{position:absolute;left:10px;bottom:10px;width:min(340px,62vw)}
+  #chatlog{height:110px;overflow-y:auto;font-size:13px;background:#0006;border-radius:10px;padding:6px 8px;margin-bottom:6px}
+  #chatlog .sys{color:#ffd97f}
+  #chatrow{display:flex;gap:6px} #chatrow input{margin:0;padding:9px} #chatrow button{width:auto;margin:0;padding:9px 14px}
+  #joy{position:absolute;right:96px;bottom:26px;width:104px;height:104px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff33;touch-action:none}
+  #stick{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:#ffffff55}
+  #atk{position:absolute;right:18px;bottom:36px;width:68px;height:68px;border-radius:50%;font-size:15px}
+  #toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:#000a;padding:8px 16px;border-radius:999px;font-size:14px;display:none}
+</style>
+</head>
+<body>
+<div id="auth">
+  <h1>青冥問劍</h1>
+  <p>公開版 MVP・真多人宗門廣場<br>完全免費、無儲值、無付費抽卡。免下載，手機電腦都能玩。</p>
+  <input id="username" placeholder="帳號（英數字 3-20 字）" autocomplete="username">
+  <input id="password" type="password" placeholder="密碼（至少 6 字）" autocomplete="current-password">
+  <div id="regFields" style="display:none">
+    <input id="charName" placeholder="角色名（2-10 字）">
+    <select id="cls">
+      <option value="sword">劍修（均衡、攻高）</option>
+      <option value="body">體修（血厚、耐打）</option>
+      <option value="pill">丹修（回復快）</option>
+    </select>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="row">
+    <button id="loginBtn">登入進遊戲</button>
+    <button id="regBtn" style="background:#274b73">註冊新角色</button>
+  </div>
+  <p id="onlineInfo"></p>
+</div>
+
+<div id="game">
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+  <div id="hud"><div id="me"></div><div id="online"></div></div>
+  <div id="toast"></div>
+  <div id="chatbox">
+    <div id="chatlog"></div>
+    <div id="chatrow"><input id="chatInput" placeholder="全服聊天…" maxlength="120"><button id="chatSend">送出</button></div>
+  </div>
+  <div id="joy"><div id="stick"></div></div>
+  <button id="atk">劍訣</button>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let mode = 'login';
+fetch('/api/stats').then(r=>r.json()).then(s=>{ $('onlineInfo').textContent = `目前線上 ${s.online} 人・已註冊帳號 ${s.accounts}・角色 ${s.characters}`; }).catch(()=>{});
+
+$('regBtn').onclick = () => {
+  if (mode !== 'register') { mode = 'register'; $('regFields').style.display = 'block'; $('regBtn').textContent = '確認註冊'; $('loginBtn').textContent = '已有帳號，改登入'; return; }
+  submit('/api/register', { username:$('username').value.trim(), password:$('password').value, charName:$('charName').value.trim(), class:$('cls').value })
+    .then(() => login());
+};
+$('loginBtn').onclick = () => {
+  if (mode === 'register') { mode = 'login'; $('regFields').style.display = 'none'; $('regBtn').textContent = '註冊新角色'; $('loginBtn').textContent = '登入進遊戲'; return; }
+  login();
+};
+async function submit(url, body) {
+  const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  const d = await r.json().catch(()=>({}));
+  if (!r.ok) { $('err').textContent = d.error || '失敗，請再試一次'; throw new Error(d.error); }
+  return d;
+}
+async function login() {
+  try {
+    const d = await submit('/api/login', { username:$('username').value.trim(), password:$('password').value });
+    startGame(d.token);
+  } catch(e) {}
+}
+
+// ---------- 遊戲（前端只送輸入、顯示伺服器狀態） ----------
+let ws, me = null, players = [], monsters = [], world = {w:1200,h:900};
+const keys = {}; let joyVec = {x:0,y:0};
+function startGame(token) {
+  $('auth').style.display = 'none'; $('game').style.display = 'block';
+  initGL();
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => ws.send(JSON.stringify({ type:'auth', token }));
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.type === 'welcome') { me = m.you; world = m.world; players = m.players; monsters = m.monsters; updateHud(m.online); toast('歡迎來到宗門廣場，靠近妖獸按「劍訣」攻擊'); }
+    else if (m.type === 'state') { players = m.players; monsters = m.monsters; updateHud(m.online); }
+    else if (m.type === 'self') { me = m.you; if (m.leveled) toast('突破成功！現在是 ' + me.realm + ' Lv.' + me.level); updateHud(); }
+    else if (m.type === 'chat') addChat(m);
+    else if (m.type === 'hit') floatText(m.dmg, m.monster);
+    else if (m.type === 'hurt') toast('被妖獸咬了 -' + m.dmg + ' 血');
+    else if (m.type === 'boss_killed') toast('妖王已被斬殺！傷害排行：' + m.ranking.map(r=>r.name+' '+r.dmg).join('、'));
+    else if (m.type === 'respawn') toast('你在廣場南側重生了');
+  };
+  ws.onclose = () => toast('連線中斷，請重新整理頁面再登入');
+  setInterval(sendMove, 100);
+  requestAnimationFrame(draw);
+}
+function updateHud(online) {
+  if (me) $('me').textContent = `${me.name}・${me.realm} Lv.${me.level}・靈石 ${me.stones}・經驗 ${me.exp}/${me.expNeed}・擊殺 ${me.kills}`;
+  if (online !== undefined) $('online').textContent = `線上 ${online} 人`;
+}
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(()=>el.style.display='none', 3500); }
+function addChat(m) {
+  const div = document.createElement('div');
+  if (m.system) div.className = 'sys';
+  div.textContent = m.from + '：' + m.text;
+  const log = $('chatlog'); log.appendChild(div); log.scrollTop = log.scrollHeight;
+  while (log.children.length > 60) log.firstChild.remove();
+}
+$('chatSend').onclick = sendChat;
+$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); e.stopPropagation(); });
+function sendChat() { const v = $('chatInput').value.trim(); if (v && ws) ws.send(JSON.stringify({type:'chat', text:v})); $('chatInput').value=''; }
+$('atk').onclick = () => ws && ws.send(JSON.stringify({type:'attack'}));
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === ' ') { e.preventDefault(); ws && ws.send(JSON.stringify({type:'attack'})); } });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+function sendMove() {
+  if (!ws || ws.readyState !== 1) return;
+  let dx = (keys['d']||keys['arrowright']?1:0) - (keys['a']||keys['arrowleft']?1:0) + joyVec.x;
+  let dy = (keys['s']||keys['arrowdown']?1:0) - (keys['w']||keys['arrowup']?1:0) + joyVec.y;
+  ws.send(JSON.stringify({ type:'move', dx, dy }));
+}
+// 虛擬搖桿
+const joy = $('joy'), stick = $('stick'); let joyId = null;
+joy.addEventListener('pointerdown', e => { joyId = e.pointerId; joy.setPointerCapture(joyId); moveJoy(e); });
+joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(e); });
+joy.addEventListener('pointerup', () => { joyId = null; joyVec = {x:0,y:0}; stick.style.left='32px'; stick.style.top='32px'; });
+function moveJoy(e) {
+  const r = joy.getBoundingClientRect();
+  let dx = (e.clientX - r.left - 52) / 40, dy = (e.clientY - r.top - 52) / 40;
+  const len = Math.hypot(dx,dy); if (len > 1) { dx/=len; dy/=len; }
+  joyVec = {x:dx, y:dy};
+  stick.style.left = (32 + dx*32) + 'px'; stick.style.top = (32 + dy*32) + 'px';
+}
+
+// ---------- WebGL 渲染層 ----------
+let gl, prog, buf;
+function initGL() {
+  const canvas = $('gl');
+  gl = canvas.getContext('webgl');
+  if (!gl) { toast('此裝置不支援 WebGL，請換瀏覽器'); return; }
+  const vs = `attribute vec2 p; attribute vec4 c; varying vec4 v; uniform vec2 res;
+    void main(){ v=c; gl_Position=vec4(p/res*2.0-1.0,0.0,1.0); gl_Position.y*=-1.0; }`;
+  const fs = `precision mediump float; varying vec4 v; void main(){ gl_FragColor=v; }`;
+  function sh(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  buf = gl.createBuffer();
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+}
+const verts = [];
+function quad(x,y,w,h,r,g,b,a=1){ verts.push(x,y,r,g,b,a, x+w,y,r,g,b,a, x,y+h,r,g,b,a, x+w,y,r,g,b,a, x+w,y+h,r,g,b,a, x,y+h,r,g,b,a); }
+function circle(x,y,rad,r,g,b,a=1){ const n=20; for(let i=0;i<n;i++){ const a1=i/n*Math.PI*2,a2=(i+1)/n*Math.PI*2;
+  verts.push(x,y,r,g,b,a, x+Math.cos(a1)*rad,y+Math.sin(a1)*rad,r,g,b,a, x+Math.cos(a2)*rad,y+Math.sin(a2)*rad,r,g,b,a); } }
+const CLASS_COLOR = { sword:[0.5,0.83,1], body:[1,0.7,0.5], pill:[0.62,1,0.69] };
+let floats = [];
+function floatText(dmg, monsterId){ const m = monsters.find(x=>x.id===monsterId); if(m) floats.push({x:m.x,y:m.y-30,text:'-'+dmg,t:Date.now()}); }
+function draw() {
+  requestAnimationFrame(draw);
+  if (!gl) return;
+  const canvas = $('gl'), dpr = Math.min(2, devicePixelRatio || 1);
+  if (canvas.width !== innerWidth*dpr) { canvas.width = innerWidth*dpr; canvas.height = innerHeight*dpr; }
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(0.05,0.1,0.16,1); gl.clear(gl.COLOR_BUFFER_BIT);
+  // 相機跟隨自己，世界座標 -> 螢幕座標
+  const myP = players.find(p=>me && p.id===me.id) || {x:600,y:450};
+  const scale = Math.max(innerWidth, innerHeight) < 700 ? 0.85 : 1.05;
+  const ox = innerWidth/2 - myP.x*scale, oy = innerHeight/2 - myP.y*scale;
+  const X = x => x*scale+ox, Y = y => y*scale+oy;
+  verts.length = 0;
+  quad(X(0),Y(0),world.w*scale,world.h*scale,0.09,0.2,0.18);                 // 廣場地面
+  for (let gx=0; gx<=world.w; gx+=100) quad(X(gx),Y(0),1.5,world.h*scale,1,1,1,0.05);
+  for (let gy=0; gy<=world.h; gy+=100) quad(X(0),Y(gy),world.w*scale,1.5,1,1,1,0.05);
+  circle(X(600),Y(450),90*scale,0.16,0.3,0.42,0.8);                          // 宗門法陣
+  circle(X(600),Y(450),60*scale,0.2,0.38,0.5,0.8);
+  for (const m of monsters) {
+    circle(X(m.x),Y(m.y+8),m.r*scale,0,0,0,0.35);
+    circle(X(m.x),Y(m.y),m.r*scale, ...(m.boss?[0.75,0.2,0.35]:[0.55,0.35,0.75]));
+    circle(X(m.x-m.r*0.35),Y(m.y-m.r*0.25),m.r*0.16*scale,1,0.9,0.4);
+    circle(X(m.x+m.r*0.35),Y(m.y-m.r*0.25),m.r*0.16*scale,1,0.9,0.4);
+  }
+  for (const p of players) {
+    const c = CLASS_COLOR[p.class] || [1,1,1];
+    circle(X(p.x),Y(p.y+10),17*scale,0,0,0,0.35);
+    quad(X(p.x-11*scale),Y(p.y-6*scale),22*scale,30*scale,...c);            // 仙袍
+    circle(X(p.x),Y(p.y-16*scale),10*scale,0.98,0.85,0.72);                 // 頭
+    quad(X(p.x+10*scale),Y(p.y-22*scale),4*scale,30*scale,0.85,0.92,1);     // 劍
+    if (me && p.id===me.id) circle(X(p.x),Y(p.y+14),22*scale,1,0.85,0.3,0.35);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
+  const pLoc = gl.getAttribLocation(prog,'p'), cLoc = gl.getAttribLocation(prog,'c');
+  gl.enableVertexAttribArray(pLoc); gl.enableVertexAttribArray(cLoc);
+  gl.vertexAttribPointer(pLoc,2,gl.FLOAT,false,24,0);
+  gl.vertexAttribPointer(cLoc,4,gl.FLOAT,false,24,8);
+  gl.uniform2f(gl.getUniformLocation(prog,'res'), innerWidth, innerHeight);
+  gl.drawArrays(gl.TRIANGLES, 0, verts.length/6);
+  // DOM 名牌
+  const labels = $('labels'); labels.innerHTML = '';
+  const addLabel = (x,y,html,cls='') => { const d=document.createElement('div'); d.className='label '+cls;
+    d.style.left=X(x)+'px'; d.style.top=Y(y)+'px'; d.innerHTML=html; labels.appendChild(d); };
+  for (const p of players) addLabel(p.x, p.y-30, `${p.name} ${p.realm} Lv.${p.level}<div class="hpbar"><i style="width:${Math.max(0,p.hp/p.maxHp*100)}%"></i></div>`);
+  for (const m of monsters) addLabel(m.x, m.y-m.r-8, `${m.boss?'👑 ':''}${m.name} ${m.hp}/${m.maxHp}<div class="hpbar"><i style="width:${Math.max(0,m.hp/m.maxHp*100)}%"></i></div>`, m.boss?'boss':'');
+  floats = floats.filter(f => Date.now()-f.t < 800);
+  for (const f of floats) addLabel(f.x, f.y-(Date.now()-f.t)/25, `<b style="color:#ffd97f;font-size:16px">${f.text}</b>`);
+}
+</script>
+</body>
+</html>

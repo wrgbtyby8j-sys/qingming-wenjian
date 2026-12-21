@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: qingming-wenjian
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: GM_TOKEN
+        generateValue: true
