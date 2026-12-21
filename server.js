@@ -1,8 +1,8 @@
 'use strict';
 /**
- * 《青冥問劍》公開版 v0.5 — 伺服器（原創內容，完全免費、無儲值、無付費抽卡）
+ * 《青冥問劍》公開版 v0.6 — 伺服器（原創內容，完全免費、無儲值、無付費抽卡）
  * 放置修仙 + 真人組隊：前端只送意圖，放置收益/吐納/突破/自動闖關/神通/
- * 裝備/洞府/坐騎/每日/成就/宗門/組隊副本/世界妖王/離線收益全部伺服器權威判定，
+ * 裝備/功法/洞府/坐騎/每日/成就/宗門/組隊副本/世界妖王/離線收益全部伺服器權威判定，
  * 前端假數值一律忽略。node:sqlite 保存帳號角色裝備，舊 DB 自動 migration。
  */
 const http = require('http');
@@ -50,6 +50,10 @@ CREATE TABLE IF NOT EXISTS characters(
  created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(
  token_hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS techniques(
+ char_id INTEGER NOT NULL, tech_id TEXT NOT NULL,
+ level INTEGER NOT NULL DEFAULT 0, shards INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(char_id, tech_id));
 CREATE TABLE IF NOT EXISTS items(
  id INTEGER PRIMARY KEY AUTOINCREMENT, char_id INTEGER NOT NULL,
  slot TEXT NOT NULL, name TEXT NOT NULL, quality TEXT NOT NULL,
@@ -88,6 +92,9 @@ for (const [col, ddl] of [
   ['offline_stones', 'INTEGER NOT NULL DEFAULT 0'],
   ['auto_stage', 'INTEGER NOT NULL DEFAULT 1'],
   ['speed', 'INTEGER NOT NULL DEFAULT 1'],
+  // v0.6 功法系統新欄位（舊帳號 migration：登入時 ensureTechniques 補入門功法並主修）
+  ['main_tech', "TEXT NOT NULL DEFAULT ''"],
+  ['sub_techs', "TEXT NOT NULL DEFAULT '[]'"],
 ]) if (!charCols.includes(col)) db.exec(`ALTER TABLE characters ADD COLUMN ${col} ${ddl}`);
 
 // ---------- 靜態定義（全部原創） ----------
@@ -132,6 +139,59 @@ const SKILLS = {
   ],
 };
 const ALL_SKILLS = [...SKILLS.sword, ...SKILLS.fire, ...SKILLS.thunder];
+// ---------- v0.6 功法系統（全部原創、完全免費：碎片只由玩法掉落/兌換取得，無付費抽卡） ----------
+// 品階 凡/靈/地/天/仙 × 流派 劍/火/雷 = 15 本；克制沿用火克劍、劍克雷、雷克火。
+// 主修決定神通系別/克制/特效色；輔修最多 3 本被動加成（60%）。每本一重→九重。
+const TECH_TIERS = ['凡階', '靈階', '地階', '天階', '仙階'];
+const TECH_SHARDS_NEED = [5, 10, 18, 30, 50]; // 合成所需碎片（依品階）
+const TECH_BASE = [ // 每品階一重基礎加成（劍偏攻、火偏攻血、雷偏暴擊，見下方係數）
+  { atk: 4, hp: 30, crit: 0.5, cult: 3 },
+  { atk: 10, hp: 80, crit: 1.0, cult: 6 },
+  { atk: 22, hp: 180, crit: 2.0, cult: 12 },
+  { atk: 45, hp: 380, crit: 3.5, cult: 22 },
+  { atk: 90, hp: 750, crit: 6.0, cult: 40 },
+];
+const TECH_SCHOOL_TUNE = {
+  sword: { atk: 1.2, hp: 0.9, crit: 0.5, cult: 0 },
+  fire: { atk: 1.1, hp: 1.0, crit: 0, cult: 1 },
+  thunder: { atk: 1.0, hp: 0.95, crit: 1.0, cult: 0 },
+};
+const TECH_COLORS = { sword: '#57b8ff', fire: '#ff7a3c', thunder: '#c084fc' };
+const TECH_DEFS = [
+  // [id, 名稱, 品階idx, 流派, 主修神通名, 描述]
+  ['sword_fan', '青嵐引劍訣', 0, 'sword', '青嵐劍氣', '入門引劍法門，劍氣初成，攻守兼備'],
+  ['sword_ling', '聽雨分光劍經', 1, 'sword', '聽雨劍幕', '劍光如雨分光化影，暴擊凌厲'],
+  ['sword_di', '青冥劍經', 2, 'sword', '青冥一劍', '青冥山門鎮派劍經，一劍破萬法'],
+  ['sword_tian', '星河倒懸劍典', 3, 'sword', '星河劍雨', '引星河之力化萬千劍雨傾瀉而下'],
+  ['sword_xian', '太虛開天劍經', 4, 'sword', '太虛開天', '傳說中開天闢地的無上劍道'],
+  ['fire_fan', '引火歸元訣', 0, 'fire', '燎原火矢', '引火歸元的入門功法，火矢連發'],
+  ['fire_ling', '赤霞焚雲功', 1, 'fire', '赤霞火環', '赤霞滿天，火環焚雲'],
+  ['fire_di', '流火焚天訣', 2, 'fire', '流火天幕', '流火成幕，焚天煮海'],
+  ['fire_tian', '朱雀涅槃經', 3, 'fire', '朱雀焚空', '朱雀真火涅槃重生，氣血雄厚'],
+  ['fire_xian', '大日真炎典', 4, 'fire', '大日臨空', '大日真炎臨空，萬物皆焚'],
+  ['thunder_fan', '引雷淬體訣', 0, 'thunder', '驚雷指', '引雷淬體入門，一指驚雷'],
+  ['thunder_ling', '玄霆奔雷功', 1, 'thunder', '奔雷連環', '玄霆奔走，雷光連環'],
+  ['thunder_di', '九霄引雷經', 2, 'thunder', '紫電穿雲', '引九霄神雷，紫電穿雲'],
+  ['thunder_tian', '太乙神雷典', 3, 'thunder', '太乙神雷', '太乙神雷，誅邪破妄'],
+  ['thunder_xian', '混沌劫雷經', 4, 'thunder', '混沌劫雷', '混沌初開之劫雷，渡劫者夢寐以求'],
+];
+const TECHNIQUES = TECH_DEFS.map(([id, name, tierIdx, school, skillName, desc]) => {
+  const base = TECH_BASE[tierIdx], tune = TECH_SCHOOL_TUNE[school];
+  return { id, name, tierIdx, tier: TECH_TIERS[tierIdx], school, skillName, desc,
+    color: TECH_COLORS[school], shardsNeed: TECH_SHARDS_NEED[tierIdx],
+    atk: Math.round(base.atk * tune.atk), hp: Math.round(base.hp * tune.hp),
+    crit: Math.round((base.crit + tune.crit) * 10) / 10, cult: base.cult + tune.cult };
+});
+const TECH_BY_ID = Object.fromEntries(TECHNIQUES.map(t => [t.id, t]));
+const techBonusAt = (def, level) => { // 每升一重 +25%（九重 = 一重 3 倍）
+  const m = 1 + (Math.max(1, level) - 1) * 0.25;
+  return { atk: Math.round(def.atk * m), hp: Math.round(def.hp * m),
+    crit: Math.round(def.crit * m * 10) / 10, cult: Math.round(def.cult * m * 10) / 10 };
+};
+const techUpgradeCostOf = (def, level) => level >= 9 ? null : {
+  stones: Math.round((40 + def.tierIdx * 60) * Math.pow(level, 1.55)),
+  shards: level, // 可選同名碎片：碎片足夠時消耗並使靈石費用減半
+};
 const SECTS = [
   { id: 'yunlan', name: '雲嵐宗', desc: '劍氣凌雲，講究吐納根基' },
   { id: 'tingyu', name: '聽雨閣', desc: '丹道與陣法並重，性子溫和' },
@@ -206,15 +266,108 @@ function equipBonus(charId) {
   const rows = db.prepare('SELECT atk,hp,enhance FROM items WHERE char_id=? AND equipped=1').all(charId);
   return rows.reduce((a, r) => ({ atk: a.atk + r.atk + r.enhance * 2, hp: a.hp + r.hp + r.enhance * 6 }), { atk: 0, hp: 0 });
 }
+// ---------- 功法（伺服器權威：碎片/重數/裝備全部以 DB 為準） ----------
+function techRowsOf(charId) {
+  const map = {};
+  for (const r of db.prepare('SELECT tech_id,level,shards FROM techniques WHERE char_id=?').all(charId))
+    map[r.tech_id] = r;
+  return map;
+}
+function ensureTechniques(p) {
+  // 舊帳號/新角色保證不空：未習得任何功法時，依當前流派補凡階入門功法已學並主修
+  const rows = techRowsOf(p.charId);
+  const learned = TECHNIQUES.filter(t => rows[t.id] && rows[t.id].level >= 1);
+  if (learned.length === 0) {
+    const starter = TECHNIQUES.find(t => t.tierIdx === 0 && t.school === p.school)
+      || TECHNIQUES.find(t => t.tierIdx === 0 && t.school === CLASSES[p.class].school);
+    db.prepare(`INSERT INTO techniques(char_id,tech_id,level,shards) VALUES(?,?,1,0)
+      ON CONFLICT(char_id,tech_id) DO UPDATE SET level=MAX(level,1)`).run(p.charId, starter.id);
+    p.mainTech = starter.id;
+    rows[starter.id] = { tech_id: starter.id, level: 1, shards: (rows[starter.id] || {}).shards || 0 };
+    learned.push(starter);
+  }
+  if (!p.mainTech || !rows[p.mainTech] || rows[p.mainTech].level < 1) {
+    p.mainTech = [...learned].sort((a, b) => b.tierIdx - a.tierIdx)[0].id;
+  }
+  p.subTechs = [...new Set(Array.isArray(p.subTechs) ? p.subTechs : [])]
+    .filter(id => id !== p.mainTech && rows[id] && rows[id].level >= 1).slice(0, 3);
+  p.school = TECH_BY_ID[p.mainTech].school; // 主修功法流派即神通系別，永遠一致
+  return rows;
+}
+function techTotalsOf(p) {
+  const rows = techRowsOf(p.charId);
+  const total = { atk: 0, hp: 0, crit: 0, cult: 0, weight: 0 };
+  const add = (id, factor) => {
+    const def = TECH_BY_ID[id], row = rows[id];
+    if (!def || !row || row.level < 1) return;
+    const b = techBonusAt(def, row.level);
+    total.atk += Math.round(b.atk * factor); total.hp += Math.round(b.hp * factor);
+    total.crit += b.crit * factor; total.cult += b.cult * factor;
+    total.weight += row.level * (def.tierIdx + 1) * (factor === 1 ? 10 : 6);
+  };
+  if (p.mainTech) add(p.mainTech, 1); // 主修全額
+  for (const id of p.subTechs || []) add(id, 0.6); // 輔修 60%
+  total.crit = Math.round(total.crit * 10) / 10;
+  total.cult = Math.round(total.cult * 10) / 10;
+  return total;
+}
+function techStateOf(p) {
+  const rows = techRowsOf(p.charId);
+  const totals = techTotalsOf(p);
+  return {
+    main: p.mainTech, subs: [...(p.subTechs || [])],
+    critPct: Math.round(Math.min(60, 15 + totals.crit) * 10) / 10,
+    cultBonusPct: totals.cult, bonusAtk: totals.atk, bonusHp: totals.hp,
+    list: TECHNIQUES.map(def => {
+      const row = rows[def.id] || { level: 0, shards: 0 };
+      const learned = row.level >= 1;
+      const cost = learned ? techUpgradeCostOf(def, row.level) : null;
+      return { id: def.id, name: def.name, tier: def.tier, tierIdx: def.tierIdx,
+        school: def.school, skillName: def.skillName, desc: def.desc, color: def.color,
+        learned, level: row.level, shards: row.shards, shardsNeed: def.shardsNeed,
+        canSynthesize: !learned && row.shards >= def.shardsNeed,
+        role: p.mainTech === def.id ? 'main' : (p.subTechs || []).includes(def.id) ? 'sub' : '',
+        bonus: techBonusAt(def, Math.max(1, row.level)),
+        nextBonus: learned && row.level < 9 ? techBonusAt(def, row.level + 1) : null,
+        upgradeStones: cost ? cost.stones : null,
+        upgradeShards: cost ? cost.shards : null,
+        upgradeStonesWithShards: cost ? Math.ceil(cost.stones / 2) : null };
+    }),
+  };
+}
+function giveTechShards(p, techId, n) {
+  const def = TECH_BY_ID[techId];
+  if (!def || n <= 0) return null;
+  db.prepare(`INSERT INTO techniques(char_id,tech_id,level,shards) VALUES(?,?,0,?)
+    ON CONFLICT(char_id,tech_id) DO UPDATE SET shards=shards+excluded.shards`).run(p.charId, techId, n);
+  const row = db.prepare('SELECT level,shards FROM techniques WHERE char_id=? AND tech_id=?').get(p.charId, techId);
+  return { techId, name: def.name, tier: def.tier, n, shards: row.shards,
+    shardsNeed: def.shardsNeed, learned: row.level >= 1 };
+}
+function rollTechShard(p, maxTier, minTier = 0, n = 1) {
+  const weights = [50, 28, 14, 6, 2];
+  let pool = TECHNIQUES.filter(t => t.tierIdx >= minTier && t.tierIdx <= maxTier);
+  let roll = Math.random() * pool.reduce((a, t) => a + weights[t.tierIdx], 0);
+  let def = pool[0];
+  for (const t of pool) { if ((roll -= weights[t.tierIdx]) <= 0) { def = t; break; } }
+  return giveTechShards(p, def.id, n);
+}
+const shardTextOf = g => g ? `功法碎片「${g.name}」×${g.n}（${g.learned ? '可用於升級' : `${g.shards}/${g.shardsNeed}，集滿可合成`}）` : '';
+
 function recalc(p, keepHp = true) {
   const base = CLASSES[p.class], bonus = equipBonus(p.charId);
-  p.atk = base.atk + (p.level - 1) * 3 + bonus.atk + p.mountLevel * 4;
-  const newMax = base.hp + (p.level - 1) * 18 + bonus.hp;
+  const tech = techTotalsOf(p);
+  p.techAtk = tech.atk; p.techHp = tech.hp;
+  p.critRate = Math.min(0.6, 0.15 + tech.crit / 100); // 基礎暴擊 15% + 功法
+  p.cultBonus = tech.cult / 100; // 修煉速度加成（放置/吐納/離線）
+  p.atk = base.atk + (p.level - 1) * 3 + bonus.atk + p.mountLevel * 4 + tech.atk;
+  const newMax = base.hp + (p.level - 1) * 18 + bonus.hp + tech.hp;
   if (!keepHp || p.hp === undefined) p.hp = newMax;
   else p.hp = Math.min(newMax, p.hp + Math.max(0, newMax - (p.maxHp || newMax)));
   p.maxHp = newMax;
   p.power = Math.round(p.level * 120 + p.atk * 12 + p.maxHp + p.kills * 5 + p.stage * 20
-    + p.mountLevel * 150 + (p.mountUnlocked ? 300 : 0) + p.caveLevel * 50);
+    + p.mountLevel * 150 + (p.mountUnlocked ? 300 : 0) + p.caveLevel * 50
+    + tech.crit * 25 + tech.cult * 4 + tech.weight);
   return p;
 }
 function sectLevelOf(name) {
@@ -252,6 +405,13 @@ function selfState(p) {
       progress: Math.min(a.progress(p), a.goal), goal: a.goal,
       claimed: p.achievementsClaimed.includes(a.id), reward: a.reward })),
     sect: p.sect ? { name: p.sect, contribution: p.contribution, level: sectLevelOf(p.sect).level } : null,
+    techniques: techStateOf(p),
+    mainTech: p.mainTech && TECH_BY_ID[p.mainTech] ? (() => { const d = TECH_BY_ID[p.mainTech];
+      const row = techRowsOf(p.charId)[d.id] || { level: 1 };
+      return { id: d.id, name: d.name, tier: d.tier, school: d.school,
+        skillName: d.skillName, color: d.color, level: row.level }; })() : null,
+    critRate: Math.round((p.critRate || 0.15) * 1000) / 10,
+    cultBonusPct: Math.round((p.cultBonus || 0) * 1000) / 10,
     autoStage: !!p.autoStage, speed: p.speed, teamCode: p.teamCode || null,
   };
 }
@@ -265,7 +425,7 @@ function saveCharacter(p) {
     aura=?,cultivation=?,pills=?,toxicity=?,cave_level=?,mount_level=?,stage=?,school=?,
     sect=?,contribution=?,last_seen=?,sign_in_date=?,bounty_date=?,bounty_claimed=?,
     daily_dungeon=?,achievements_claimed=?,offline_seconds=?,offline_cultivation=?,offline_stones=?,
-    auto_stage=?,speed=? WHERE id=?`)
+    auto_stage=?,speed=?,main_tech=?,sub_techs=? WHERE id=?`)
     .run(p.level, Math.floor(p.cultivation), Math.floor(p.stones), p.kills, p.power, p.mountUnlocked ? 1 : 0,
       p.dailyDate, p.dailyKills, p.dailyClaimed ? 1 : 0, p.questRewarded ? 1 : 0, p.dungeonClears,
       p.aura, p.cultivation, p.pills, p.toxicity, p.caveLevel, p.mountLevel, p.stage, p.school,
@@ -274,7 +434,7 @@ function saveCharacter(p) {
       p.offlinePending ? p.offlinePending.seconds : 0,
       p.offlinePending ? p.offlinePending.cultivation : 0,
       p.offlinePending ? p.offlinePending.stones : 0,
-      p.autoStage ? 1 : 0, p.speed, p.charId);
+      p.autoStage ? 1 : 0, p.speed, p.mainTech || '', JSON.stringify(p.subTechs || []), p.charId);
 }
 function send(ws, obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 function broadcast(obj) { const s = JSON.stringify(obj); for (const p of players.values()) if (p.ws.readyState === 1) p.ws.send(s); }
@@ -358,7 +518,15 @@ function stageKill(p) {
   p.stage++;
   if (clearedStage === 1 || Math.random() < 0.4) rollItem(p);
   if (Math.random() < 0.2) { p.pills++; notice(p, '掉落聚靈丹 ×1，服丹可加修為（注意丹毒）'); }
-  notice(p, `通關${stageNameOf(clearedStage)}！靈石 +${stonesGain}、修為 +${cultGain}，進入第 ${p.stage} 關`);
+  // 功法碎片掉落（全免費）：首關必掉、守關關卡必掉 2-3 片，其餘 45%；品階隨關卡提升
+  let shardGain = null;
+  const isBossStage = clearedStage % 10 === 0;
+  if (clearedStage === 1 || isBossStage || Math.random() < 0.45) {
+    const maxTier = Math.min(4, Math.floor((clearedStage - 1) / 6));
+    shardGain = rollTechShard(p, maxTier, 0, isBossStage ? 2 + Math.floor(Math.random() * 2) : 1);
+  }
+  notice(p, `通關${stageNameOf(clearedStage)}！靈石 +${stonesGain}、修為 +${cultGain}，進入第 ${p.stage} 關`
+    + (shardGain ? `；${shardTextOf(shardGain)}` : ''));
   spawnEnemy(p);
   send(p.ws, battleMsg(p));
   saveCharacter(p); pushSelf(p);
@@ -369,19 +537,22 @@ function battleAction(p) {
   const ready = SKILLS[p.school]
     .filter(s => p.level >= s.unlock && (p.skillReadyAt[s.id] || 0) <= now)
     .sort((a, b) => b.mult - a.mult)[0];
-  const crit = Math.random() < 0.15;
+  const crit = Math.random() < (p.critRate || 0.15); // 暴擊率含功法加成，伺服器擲
   const counter = COUNTERS[p.school] === enemy.element;
+  const mainDef = TECH_BY_ID[p.mainTech];
   let dmg, skillName = null;
   if (ready) {
     skillName = ready.name;
     p.skillReadyAt[ready.id] = now + (ready.cd * 1000) / p.speed;
-    dmg = p.atk * ready.mult * (0.9 + Math.random() * 0.2);
+    dmg = p.atk * (ready.mult + (mainDef ? mainDef.tierIdx * 0.06 : 0)) * (0.9 + Math.random() * 0.2);
   } else {
     dmg = p.atk * (0.85 + Math.random() * 0.4);
   }
   dmg = Math.max(1, Math.round(dmg * (crit ? 1.6 : 1) * (counter ? 1.3 : 1)));
   enemy.hp -= dmg;
   send(p.ws, { type: 'hit', from: 'player', dmg, crit, skill: skillName, element: p.school,
+    techSkill: skillName && mainDef ? mainDef.skillName : null,
+    techName: mainDef ? mainDef.name : null, techColor: mainDef ? mainDef.color : null,
     counter, enemyHp: Math.max(0, Math.ceil(enemy.hp)), playerHp: Math.ceil(p.hp) });
   if (enemy.hp <= 0) { stageKill(p); return; }
   // 敵人反擊
@@ -435,12 +606,12 @@ function startTeamBattle(team) {
   while (team.members.length < 3) {
     team.members.push({ id: -1 - aiSeq, name: AI_NAMES[aiSeq % AI_NAMES.length],
       realmName: leader ? realmNameOf(leader.level) : '煉氣一層', power: avgPower,
-      ready: true, isAI: true, atk: Math.round(avgAtk), school: leader ? leader.school : 'sword', dmg: 0 });
+      ready: true, isAI: true, atk: Math.round(avgAtk), school: leader ? leader.school : 'sword', critRate: 0.15, dmg: 0 });
     aiSeq++;
   }
   for (const m of team.members) {
     m.dmg = 0;
-    if (!m.isAI) { const p = players.get(m.id); m.atk = p ? p.atk : 20; m.school = p ? p.school : 'sword'; }
+    if (!m.isAI) { const p = players.get(m.id); m.atk = p ? p.atk : 20; m.school = p ? p.school : 'sword'; m.critRate = p ? (p.critRate || 0.15) : 0.15; }
   }
   team.started = true;
   team.wave = 1;
@@ -460,7 +631,7 @@ function teamBattleTick(team) {
   const hits = [];
   for (const m of team.members) {
     if (enemy.hp <= 0) break;
-    const crit = Math.random() < 0.15;
+    const crit = Math.random() < (m.critRate || 0.15);
     const counter = COUNTERS[m.school] === enemy.element;
     const dmg = Math.max(1, Math.round(m.atk * (0.85 + Math.random() * 0.4)
       * (crit ? 1.6 : 1) * (counter ? 1.3 : 1)));
@@ -490,8 +661,12 @@ function finishTeamBattle(team) {
     p.stones += rewards.stones; p.cultivation += rewards.cultivation;
     p.dungeonClears++; p.dailyDungeon++;
     if (Math.random() < 0.5) { p.pills++; }
+    // 組隊副本功法碎片獎勵（全免費）：妖王討伐靈/地階、霧隱秘境凡/靈階，各 2 片
+    const shardGain = team.dungeon === 'boss' ? rollTechShard(p, 2, 1, 2) : rollTechShard(p, 1, 0, 2);
+    rewards.shards = shardGain ? [{ techId: shardGain.techId, name: shardGain.name, n: shardGain.n }] : [];
     send(p.ws, { type: 'team_result', dungeonName, ranking, rewards });
-    notice(p, `「${dungeonName}」通關！靈石 +${rewards.stones}、修為 +${rewards.cultivation}（累計通關 ${p.dungeonClears} 次）`);
+    notice(p, `「${dungeonName}」通關！靈石 +${rewards.stones}、修為 +${rewards.cultivation}（累計通關 ${p.dungeonClears} 次）`
+      + (shardGain ? `；${shardTextOf(shardGain)}` : ''));
     saveCharacter(p); pushSelf(p);
   }
   systemChat(`「${dungeonName}」通關！MVP：${ranking[0].name}`);
@@ -520,7 +695,7 @@ function stats() {
     characters: db.prepare('SELECT COUNT(*) c FROM characters').get().c,
     uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
     monsters: players.size, teams: teams.size,
-    worldBoss: worldBossState(), version: '0.5.0', serverTime: new Date().toISOString() };
+    worldBoss: worldBossState(), version: '0.6.0', serverTime: new Date().toISOString() };
 }
 const ASSET_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
   '.webp': 'image/webp', '.svg': 'image/svg+xml' };
@@ -539,8 +714,12 @@ const server = http.createServer(async (req, res) => {
       if (db.prepare('SELECT id FROM characters WHERE name=?').get(charName)) return sendJson(res, 409, { error: '角色名已被使用' });
       const acc = db.prepare('INSERT INTO accounts(username,pass_hash,created_at) VALUES(?,?,?)')
         .run(username, hashPassword(password), Date.now());
-      db.prepare('INSERT INTO characters(account_id,name,class,school,last_seen,created_at) VALUES(?,?,?,?,?,?)')
+      const chInfo = db.prepare('INSERT INTO characters(account_id,name,class,school,last_seen,created_at) VALUES(?,?,?,?,?,?)')
         .run(acc.lastInsertRowid, charName, cls, CLASSES[cls].school, Date.now(), Date.now());
+      const starter = TECHNIQUES.find(t => t.tierIdx === 0 && t.school === CLASSES[cls].school);
+      db.prepare('INSERT INTO techniques(char_id,tech_id,level,shards) VALUES(?,?,1,0)')
+        .run(chInfo.lastInsertRowid, starter.id);
+      db.prepare('UPDATE characters SET main_tech=? WHERE id=?').run(starter.id, chInfo.lastInsertRowid);
       return sendJson(res, 201, { ok: true });
     }
     if (req.method === 'POST' && url.pathname === '/api/login') {
@@ -619,24 +798,27 @@ wss.on('connection', ws => {
         bountyClaimed: !!ch.bounty_claimed, dailyDungeon: ch.daily_dungeon || 0,
         dungeonClears: ch.dungeon_clears || 0, achievementsClaimed,
         autoStage: ch.auto_stage !== 0, speed: ch.speed === 2 ? 2 : 1,
+        mainTech: ch.main_tech || '',
+        subTechs: (() => { try { const v = JSON.parse(ch.sub_techs || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })(),
         offlinePending: (ch.offline_cultivation > 0 || ch.offline_stones > 0)
           ? { seconds: ch.offline_seconds || 0, cultivation: ch.offline_cultivation, stones: ch.offline_stones } : null,
         skillReadyAt: {}, battleCounter: 0, teamCode: null,
         lastCultivate: 0, lastBossAttack: 0, lastSweep: 0, lastChat: 0, ws };
+      ensureTechniques(me); // 舊帳號 migration：補入門功法主修、主修決定流派
       ensureDaily(me);
+      recalc(me, false); // 先算功法修煉加成，離線收益一併吃加成
       // 離線收益：只用伺服器時間，離線秒數上限 12 小時，>60 秒才產生待領
       if (ch.last_seen > 0) {
         const offlineSec = Math.min(12 * 3600, Math.floor((Date.now() - ch.last_seen) / 1000));
         if (offlineSec > 60) {
           const minutes = offlineSec / 60;
-          const cult = Math.floor(minutes * (1.5 + realmIdxOf(me.level)) * (1 + (me.caveLevel - 1) * 0.3));
+          const cult = Math.floor(minutes * (1.5 + realmIdxOf(me.level)) * (1 + (me.caveLevel - 1) * 0.3) * (1 + (me.cultBonus || 0)));
           const stones = Math.floor(minutes * 0.8 * (1 + (me.caveLevel - 1) * 0.2));
           const prev = me.offlinePending || { seconds: 0, cultivation: 0, stones: 0 };
           me.offlinePending = { seconds: prev.seconds + offlineSec,
             cultivation: prev.cultivation + cult, stones: prev.stones + stones };
         }
       }
-      recalc(me, false);
       spawnEnemy(me);
       players.set(ch.id, me);
       saveCharacter(me); // 更新 last_seen，避免重複計算離線
@@ -657,7 +839,7 @@ wss.on('connection', ws => {
         me.lastCultivate = now;
         const auraUse = Math.min(me.aura, 20);
         me.aura -= auraUse;
-        me.cultivation += 8 + me.level * 1.5 + auraUse * 0.8;
+        me.cultivation += (8 + me.level * 1.5 + auraUse * 0.8) * (1 + (me.cultBonus || 0));
         pushSelf(me);
         break;
       }
@@ -713,11 +895,94 @@ wss.on('connection', ws => {
         saveCharacter(me); pushSelf(me);
         break;
       }
-      case 'set_school': { // 三系免費切換、無損重置冷卻
+      case 'set_school': { // 流派由主修功法決定：切系 = 主修切換為已學該系最高功法（免費無損）
         if (!ELEMENTS.includes(msg.school)) return notice(me, '神通系別不正確');
-        me.school = msg.school; me.skillReadyAt = {};
-        const label = { sword: '劍系', fire: '火系', thunder: '雷系' }[me.school];
-        notice(me, `已切換${label}神通（克制：火克劍、劍克雷、雷克火）`);
+        const label = { sword: '劍系', fire: '火系', thunder: '雷系' }[msg.school];
+        if (me.school === msg.school) return notice(me, `目前主修已是${label}功法「${TECH_BY_ID[me.mainTech].name}」`);
+        const rows = techRowsOf(me.charId);
+        const cand = TECHNIQUES.filter(t => t.school === msg.school && rows[t.id] && rows[t.id].level >= 1)
+          .sort((a, b) => b.tierIdx - a.tierIdx || rows[b.id].level - rows[a.id].level)[0];
+        if (!cand) return notice(me, `尚未習得${label}功法：闖關、組隊副本、簽到收集碎片合成後，主修切換即可換系（克制：火克劍、劍克雷、雷克火）`);
+        me.mainTech = cand.id;
+        me.subTechs = me.subTechs.filter(id => id !== cand.id);
+        me.school = cand.school; me.skillReadyAt = {};
+        recalc(me);
+        notice(me, `主修切換為「${cand.name}」，已切換${label}神通（克制：火克劍、劍克雷、雷克火）`);
+        saveCharacter(me); pushSelf(me);
+        break;
+      }
+      case 'tech_synthesize': { // 碎片集滿合成解鎖（伺服器驗碎片，假數值忽略）
+        const def = TECH_BY_ID[String(msg.techId || '')];
+        if (!def) return notice(me, '功法不存在');
+        const row = db.prepare('SELECT level,shards FROM techniques WHERE char_id=? AND tech_id=?')
+          .get(me.charId, def.id) || { level: 0, shards: 0 };
+        if (row.level >= 1) return notice(me, `「${def.name}」已習得（${CN_NUM[row.level - 1]}重），碎片可留著升級`);
+        if (row.shards < def.shardsNeed)
+          return notice(me, `「${def.name}」碎片不足（${row.shards}/${def.shardsNeed}）：闖關、組隊副本、世界妖王、簽到與宗門兌換都可取得，全免費`);
+        db.prepare('UPDATE techniques SET level=1, shards=shards-? WHERE char_id=? AND tech_id=?')
+          .run(def.shardsNeed, me.charId, def.id);
+        recalc(me);
+        notice(me, `合成成功！習得${def.tier}功法「${def.name}」一重，可設為主修或輔修`);
+        send(ws, { type: 'technique', action: 'synthesize', techId: def.id, name: def.name, level: 1 });
+        saveCharacter(me); pushSelf(me);
+        break;
+      }
+      case 'tech_equip': { // 主修 1 本（決定流派/神通/特效色）＋輔修最多 3 本，自由切換無損
+        const def = TECH_BY_ID[String(msg.techId || '')];
+        const role = String(msg.role || msg.slot || '');
+        if (!def) return notice(me, '功法不存在');
+        const row = db.prepare('SELECT level FROM techniques WHERE char_id=? AND tech_id=?')
+          .get(me.charId, def.id);
+        if (!row || row.level < 1) return notice(me, `尚未習得「${def.name}」，先收集碎片合成`);
+        if (role === 'main') {
+          if (me.mainTech === def.id) return notice(me, `「${def.name}」已是主修功法`);
+          me.mainTech = def.id;
+          me.subTechs = me.subTechs.filter(id => id !== def.id);
+          me.school = def.school; me.skillReadyAt = {};
+          recalc(me);
+          notice(me, `主修切換為「${def.name}」，神通流派與特效同步切換`);
+        } else if (role === 'sub') {
+          if (me.mainTech === def.id) return notice(me, `「${def.name}」是主修功法，不能同時輔修`);
+          if (me.subTechs.includes(def.id)) return notice(me, `「${def.name}」已在輔修中`);
+          if (me.subTechs.length >= 3) return notice(me, '輔修已滿 3 本，先卸下一本再裝備');
+          me.subTechs.push(def.id);
+          recalc(me);
+          notice(me, `「${def.name}」加入輔修，被動加成生效（60%）`);
+        } else if (role === 'none') {
+          if (me.mainTech === def.id) return notice(me, '主修功法不能卸下，請直接切換另一本主修');
+          if (!me.subTechs.includes(def.id)) return notice(me, `「${def.name}」不在輔修中`);
+          me.subTechs = me.subTechs.filter(id => id !== def.id);
+          recalc(me);
+          notice(me, `「${def.name}」已卸下輔修`);
+        } else return notice(me, '裝備方式不正確');
+        send(ws, { type: 'technique', action: 'equip', techId: def.id, name: def.name, role });
+        saveCharacter(me); pushSelf(me);
+        break;
+      }
+      case 'tech_upgrade': { // 升重數一重→九重：靈石（同名碎片足夠時消耗並減半），伺服器算消耗
+        const def = TECH_BY_ID[String(msg.techId || '')];
+        if (!def) return notice(me, '功法不存在');
+        const row = db.prepare('SELECT level,shards FROM techniques WHERE char_id=? AND tech_id=?')
+          .get(me.charId, def.id);
+        if (!row || row.level < 1) return notice(me, `尚未習得「${def.name}」，先收集碎片合成`);
+        if (row.level >= 9) return notice(me, `「${def.name}」已九重圓滿`);
+        const cost = techUpgradeCostOf(def, row.level);
+        const useShards = row.shards >= cost.shards;
+        const stonesCost = useShards ? Math.ceil(cost.stones / 2) : cost.stones;
+        if (me.stones < stonesCost)
+          return notice(me, `靈石不足，升級「${def.name}」需要 ${stonesCost} 靈石${useShards ? `（含消耗碎片 ×${cost.shards} 減半）` : `（或集 ${cost.shards} 片同名碎片減半）`}`);
+        me.stones -= stonesCost;
+        db.prepare('UPDATE techniques SET level=level+1, shards=shards-? WHERE char_id=? AND tech_id=?')
+          .run(useShards ? cost.shards : 0, me.charId, def.id);
+        recalc(me);
+        const newLevel = row.level + 1;
+        if (newLevel >= 9) {
+          notice(me, `「${def.name}」九重圓滿！功法大成，戰力 ${me.power}`);
+          systemChat(`${me.name} 將${def.tier}功法「${def.name}」修煉至九重圓滿！`);
+        } else {
+          notice(me, `「${def.name}」升至${CN_NUM[newLevel - 1]}重，花費 ${stonesCost} 靈石${useShards ? `與碎片 ×${cost.shards}` : ''}，戰力 ${me.power}`);
+        }
+        send(ws, { type: 'technique', action: 'upgrade', techId: def.id, name: def.name, level: newLevel });
         saveCharacter(me); pushSelf(me);
         break;
       }
@@ -786,7 +1051,10 @@ wss.on('connection', ws => {
         me.lastSweep = now;
         const stonesGain = (me.stage - 1) * 6, cultGain = (me.stage - 1) * 4;
         me.stones += stonesGain; me.cultivation += cultGain;
-        notice(me, `掃蕩已通關關卡：靈石 +${stonesGain}、修為 +${cultGain}`);
+        const shardGain = Math.random() < 0.5
+          ? rollTechShard(me, Math.min(4, Math.floor((me.stage - 1) / 6)), 0, 1) : null;
+        notice(me, `掃蕩已通關關卡：靈石 +${stonesGain}、修為 +${cultGain}`
+          + (shardGain ? `；${shardTextOf(shardGain)}` : ''));
         saveCharacter(me); pushSelf(me);
         break;
       }
@@ -803,7 +1071,8 @@ wss.on('connection', ws => {
         if (me.signInDate === today()) return notice(me, '今日已簽到，明日再來');
         me.signInDate = today();
         me.stones += 100; me.pills++;
-        notice(me, '簽到成功：靈石 +100、聚靈丹 +1');
+        const shardGain = rollTechShard(me, 0, 0, 2); // 簽到給凡階碎片 ×2
+        notice(me, `簽到成功：靈石 +100、聚靈丹 +1；${shardTextOf(shardGain)}`);
         saveCharacter(me); pushSelf(me);
         break;
       }
@@ -812,7 +1081,8 @@ wss.on('connection', ws => {
         if (me.dailyKills < DAILY_KILL_GOAL)
           return notice(me, `每日任務未完成：擊殺 ${me.dailyKills}/${DAILY_KILL_GOAL}`);
         me.dailyClaimed = true; me.stones += 80;
-        notice(me, '每日擊殺任務完成：靈石 +80');
+        const shardGain = rollTechShard(me, 1, 0, 2); // 每日任務給凡/靈階碎片 ×2
+        notice(me, `每日擊殺任務完成：靈石 +80；${shardTextOf(shardGain)}`);
         saveCharacter(me); pushSelf(me);
         break;
       }
@@ -821,7 +1091,8 @@ wss.on('connection', ws => {
         if (!bountyDoneOf(me))
           return notice(me, `懸賞未完成：今日擊殺 ${BOUNTY_KILL_GOAL} 隻妖獸或組隊副本通關 1 次（擊殺 ${me.dailyKills}/${BOUNTY_KILL_GOAL}）`);
         me.bountyClaimed = true; me.stones += 120; me.pills++;
-        notice(me, '懸賞完成：靈石 +120、聚靈丹 +1');
+        const shardGain = rollTechShard(me, 2, 0, 3); // 懸賞給凡~地階碎片 ×3
+        notice(me, `懸賞完成：靈石 +120、聚靈丹 +1；${shardTextOf(shardGain)}`);
         saveCharacter(me); pushSelf(me);
         break;
       }
@@ -858,6 +1129,18 @@ wss.on('connection', ws => {
       }
       case 'sect_exchange': {
         if (!me.sect) return notice(me, '先加入宗門才能兌換');
+        if (msg.item === 'shard' || msg.techId) { // 宗門貢獻兌換功法碎片（指定功法依品階計價）
+          const def = msg.techId ? TECH_BY_ID[String(msg.techId)] : null;
+          if (msg.techId && !def) return notice(me, '功法不存在');
+          const cost = def ? 10 + def.tierIdx * 10 : 15;
+          if (me.contribution < cost)
+            return notice(me, `貢獻不足，兌換${def ? `「${def.name}」` : '功法'}碎片需要 ${cost} 貢獻（目前 ${me.contribution}）`);
+          me.contribution -= cost;
+          const shardGain = def ? giveTechShards(me, def.id, 1) : rollTechShard(me, 2, 0, 1);
+          notice(me, `以 ${cost} 貢獻兌換${shardTextOf(shardGain)}`);
+          saveCharacter(me); pushSelf(me);
+          break;
+        }
         if (me.contribution < 20) return notice(me, `貢獻不足，兌換聚靈丹需要 20 貢獻（目前 ${me.contribution}）`);
         me.contribution -= 20; me.pills++;
         notice(me, '以 20 貢獻兌換聚靈丹 ×1');
@@ -924,7 +1207,7 @@ wss.on('connection', ws => {
         if (worldBoss.hp <= 0) return notice(me, '世界妖王尚未現身，等牠重生再戰');
         if (now - me.lastBossAttack < 800) return;
         me.lastBossAttack = now;
-        const crit = Math.random() < 0.15;
+        const crit = Math.random() < (me.critRate || 0.15);
         const dmg = Math.max(1, Math.round(me.atk * 1.2 * (0.85 + Math.random() * 0.4) * (crit ? 1.6 : 1)));
         worldBoss.hp -= dmg;
         const rec = bossDamage.get(me.charId) || { name: me.name, dmg: 0 };
@@ -940,7 +1223,8 @@ wss.on('connection', ws => {
             const stonesGain = Math.round(300 * share) + 30;
             const cultGain = Math.round(200 * share) + 20;
             p.stones += stonesGain; p.cultivation += cultGain;
-            notice(p, `妖王討伐獎勵（貢獻 ${Math.round(share * 100)}%）：靈石 +${stonesGain}、修為 +${cultGain}`);
+            const shardGain = rollTechShard(p, 3, 1, 3); // 世界妖王：靈~天階碎片 ×3
+            notice(p, `妖王討伐獎勵（貢獻 ${Math.round(share * 100)}%）：靈石 +${stonesGain}、修為 +${cultGain}；${shardTextOf(shardGain)}`);
             saveCharacter(p); pushSelf(p);
           }
           bossKills++;
@@ -998,7 +1282,7 @@ setInterval(() => {
     ensureDaily(p);
     const realmIdx = realmIdxOf(p.level);
     p.aura += (2 + realmIdx * 1.5) * (1 + (p.caveLevel - 1) * 0.4);
-    p.cultivation += (0.6 + realmIdx * 0.5) * (1 + (p.caveLevel - 1) * 0.3);
+    p.cultivation += (0.6 + realmIdx * 0.5) * (1 + (p.caveLevel - 1) * 0.3) * (1 + (p.cultBonus || 0));
     if (p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.015);
     if (secondTick % 60 === 0 && p.toxicity > 0) p.toxicity--; // 丹毒隨時間衰減
     pushSelf(p);
@@ -1007,4 +1291,4 @@ setInterval(() => {
   if (secondTick % 10 === 0) for (const p of players.values()) saveCharacter(p);
 }, 1000);
 
-server.listen(PORT, () => console.log(`青冥問劍公開版 v0.5 啟動： http://localhost:${PORT} （GM 後台 /gm）`));
+server.listen(PORT, () => console.log(`青冥問劍公開版 v0.6 啟動： http://localhost:${PORT} （GM 後台 /gm）`));

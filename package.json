@@ -1,1 +1,17 @@
-{"dependencies": {"ws": "^8.18.0"}, "description": "《青冥問劍》公開版 v0.5：放置修仙＋真 3D 御劍空戰（Three.js 程序化 3D 人物/妖獸/雲海，骨骼式程序動畫）＋真人組隊副本，伺服器權威（原創，完全免費、無儲值、無付費抽卡）", "engines": {"node": ">=22"}, "name": "qingming-public", "private": true, "scripts": {"start": "node server.js", "test": "node test/e2e.js"}, "type": "commonjs", "version": "0.5.0"}
+{
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "description": "《青冥問劍》公開版 v0.6：放置修仙＋功法系統＋真 3D 御劍空戰（Three.js 程序化 3D 人物/妖獸/雲海，骨骼式程序動畫）＋真人組隊副本，伺服器權威（原創，完全免費、無儲值、無付費抽卡）",
+  "engines": {
+    "node": ">=22"
+  },
+  "name": "qingming-public",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/e2e.js"
+  },
+  "type": "commonjs",
+  "version": "0.6.0"
+}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>青冥問劍</title>
-<meta name="description" content="青冥問劍 v0.5：放置修仙＋真 3D 御劍空戰，完全免費無儲值。">
+<meta name="description" content="青冥問劍 v0.6：放置修仙＋真 3D 御劍空戰＋功法系統，完全免費無儲值。">
 <style>:root{--bgimg:none}
 :root{--gold:#e8c476;--jade:#4fd8c4;--panel:rgba(13,28,42,.88);--panel2:rgba(18,38,56,.92);
 --line:rgba(232,196,118,.35);--txt:#f2ead6;--mut:#a9b8c4;--red:#ff5a5a}
@@ -73,7 +73,7 @@ border:1px solid rgba(232,196,118,.3);border-radius:99px;padding:5px 4px;font-si
 #nav{display:flex;background:linear-gradient(180deg,rgba(16,34,50,.96),rgba(7,15,25,.98));border-top:1px solid var(--line);
 padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -8px 24px rgba(0,0,0,.5)}
 .navbtn{flex:1;position:relative;background:none;border:none;padding:7px 0 5px;border-radius:12px;color:var(--mut);
-font-size:13px;font-weight:700;letter-spacing:.2em;display:flex;flex-direction:column;align-items:center;gap:3px}
+font-size:13px;font-weight:700;letter-spacing:.12em;display:flex;flex-direction:column;align-items:center;gap:3px}
 .navbtn svg{width:24px;height:24px}
 .navbtn.on{color:var(--gold);background:radial-gradient(ellipse at 50% 0%,rgba(232,196,118,.28),transparent 75%)}
 .dot{position:absolute;top:4px;right:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:var(--red);
@@ -259,7 +259,7 @@ background:rgba(110,31,31,.94);border:1px solid #ff9a9a;border-radius:99px;paddi
  #main{display:block}.duo{margin:12px}}
 @media (prefers-reduced-motion:reduce){#heroImg{animation:none}}
 
-/* v0.5 真 3D 空戰 DOM overlay：飄字/橫幅/連擊/名牌/載入失敗提示 */
+/* v0.6 真 3D 空戰 DOM overlay：飄字/橫幅/連擊/名牌/載入失敗提示 */
 .fxOverlay{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 .fxFloat{position:absolute;font-weight:900;white-space:nowrap;pointer-events:none;
 text-shadow:0 2px 3px #000,0 0 14px rgba(255,176,79,.75);will-change:left,top,opacity,transform}
@@ -275,6 +275,25 @@ white-space:nowrap;text-shadow:0 1px 3px #000}
 .fx3dMsg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;
 padding:26px;z-index:5;color:#ffe9b0;font-weight:800;font-size:15px;line-height:1.75;
 background:linear-gradient(180deg,rgba(10,26,42,.92),rgba(6,13,22,.95))}
+/* v0.6 功法圖鑑卡片（品階邊框光效：凡灰/靈綠/地藍/天紫/仙金） */
+.techCard{margin:12px}
+.techCard.t0{border-color:rgba(160,170,180,.55)}
+.techCard.t1{border-color:rgba(62,207,110,.75);box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 14px rgba(62,207,110,.30)}
+.techCard.t2{border-color:rgba(87,184,255,.85);box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 16px rgba(87,184,255,.40)}
+.techCard.t3{border-color:rgba(192,132,252,.9);box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 20px rgba(192,132,252,.50)}
+.techCard.t4{border-color:#ffd94f;background:linear-gradient(180deg,rgba(74,56,18,.92),rgba(24,20,10,.95));
+box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 26px rgba(255,217,79,.55)}
+.techCard.isMain{outline:2px solid var(--gold);outline-offset:-2px}
+.techHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.techHead .tn{font-size:19px;font-weight:900;letter-spacing:.14em}
+.tierBadge{font-size:12px;font-weight:900;letter-spacing:.15em;padding:2px 10px;border-radius:99px;border:1.5px solid}
+.t0 .tierBadge{color:#c9d4dd;border-color:#8a99a6}.t1 .tierBadge{color:#5fe08a;border-color:#3ecf6e}
+.t2 .tierBadge{color:#57b8ff;border-color:#57b8ff}.t3 .tierBadge{color:#c084fc;border-color:#c084fc}
+.t4 .tierBadge{color:#ffd94f;border-color:#ffd94f;text-shadow:0 0 8px rgba(255,217,79,.8)}
+.techLevel{letter-spacing:.28em;color:var(--gold);font-weight:900}
+.techBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.techBtns .btn{flex:1;min-width:100px}
+.bar.shard>i{background:linear-gradient(180deg,#ffe9b0,#e8c476 50%,#b98a3e)}
 </style>
 </head>
 <body>
@@ -340,9 +359,9 @@ background:linear-gradient(180deg,rgba(10,26,42,.92),rgba(6,13,22,.95))}
         <div id="battleNotice"></div>
       </div>
       <div class="card">
-        <h3 class="serif">神通流派</h3>
+        <h3 class="serif">主修功法・神通流派</h3>
         <div class="schoolRow" id="schoolRow"></div>
-        <div class="center mut" style="margin:10px 0 2px">克制關係：火克劍 ・ 劍克雷 ・ 雷克火（克制時傷害提升）</div>
+        <div class="center mut" style="margin:10px 0 2px">流派由主修功法決定，點系別切換到已學該系最高功法<br>克制關係：火克劍 ・ 劍克雷 ・ 雷克火（克制時傷害提升）</div>
         <div id="skillList"></div>
       </div>
       <div class="duo">
@@ -351,6 +370,7 @@ background:linear-gradient(180deg,rgba(10,26,42,.92),rgba(6,13,22,.95))}
       </div>
     </section>
     <section class="page" id="page-equip"><div id="equipBox"></div></section>
+    <section class="page" id="page-tech"><div id="techBox"></div></section>
     <section class="page" id="page-dungeon"><div id="dungeonBox"></div></section>
     <section class="page" id="page-team">
       <div id="teamBox"></div>
@@ -501,6 +521,7 @@ function onMsg(m){
     case "battle":battle=m;renderBattle();break;
     case "hit":onHit(m);break;
     case "breakthrough":onBreakthrough(m);break;
+    case "technique":if(m.action==="synthesize"||m.action==="upgrade")BattleFX.breakthrough(true);break;
     case "state":online=m.online??online;players=m.players||players;
       if(m.worldBoss)worldBoss=m.worldBoss;renderTop();renderRank();renderDungeon();break;
     case "team":team=m.team||null;if(!team)teamBattle=null;renderTeam();renderDots();break;
@@ -544,7 +565,9 @@ function renderHero(){
    '<div id="heroMeta"><span class="chip">'+esc(you.chapter?("第"+you.chapter+"章"):"")+" "+esc(you.stageName||"")+
    "・第"+fmt(you.stage)+"關</span>"+
    '<span class="chip">擊殺 '+fmt(you.kills)+"</span>"+
-   (you.sect?'<span class="chip">'+esc(you.sect.name)+"</span>":"")+"</div>"+
+   (you.sect?'<span class="chip">'+esc(you.sect.name)+"</span>":"")+
+    (you.mainTech?'<span class="chip" style="color:'+esc(you.mainTech.color)+'">主修 '+esc(you.mainTech.name)+"</span>":"")+
+    '<span class="chip">暴擊 '+fmt(you.critRate)+'%</span></div>'+
    '<div class="bar cult"><i style="width:'+pct(you.cultivation,you.cultivationNeed)+'%"></i>'+
    "<span>修為 "+fmt(you.cultivation)+" / "+fmt(you.cultivationNeed)+
    (canBreak()?"（可突破，成功率 "+rate+"%）":"")+"</span></div>"+
@@ -557,7 +580,7 @@ function renderHero(){
   bb.disabled=!canBreak();bb.className="btn"+(canBreak()?" gold glow":"");
   $("#pillBtn").disabled=!(you.pills>0);
   $("#pillBtn").textContent="服丹藥 ×"+fmt(you.pills);
-  BattleFX.setHeroStyle(you.class,you.school);
+  BattleFX.setHeroStyle(you.class,you.school,you.mainTech&&you.mainTech.color);
   const hero=$("#heroImg");
   hero.style.filter=you.class==="body"?"saturate(1.15) hue-rotate(-14deg)":
     you.class==="pill"?"saturate(1.1) hue-rotate(38deg)":"saturate(1.08)";
@@ -625,7 +648,7 @@ function burst(cx,cy,color,n){
 }
 
 
-/* ================= v0.5 真 3D 御劍空戰引擎（Three.js） =================
+/* ================= v0.6 真 3D 御劍空戰引擎（Three.js） =================
    QM3D_START — 使用者要求「人物要 3D 的」：主戰鬥區與組隊副本區改為
    Three.js 程序化 3D 人物/妖獸/雲海場景，骨骼式關節程序動畫
    （揮劍/結印/受擊/渡劫雷電/妖獸撲擊），不再用立繪圖片冒充戰鬥。
@@ -633,7 +656,7 @@ function burst(cx,cy,color,n){
    傷害飄字/連擊/橫幅/名牌走 DOM overlay。Three.js 由 CDN 載入，
    載入失敗顯示明確提示且不白屏，其他系統仍可用。 */
 const BattleFX=(()=>{
-  const THREE_3D_ENGINE="v0.5-threejs-procedural-3d";
+  const THREE_3D_ENGINE="v0.6-threejs-procedural-3d";
   const CDN_URLS=[
     "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js",
     "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js",
@@ -715,14 +738,20 @@ const BattleFX=(()=>{
   /* ---------- 材質 / 幾何小工具 ---------- */
   function mat(color,opts){
     opts=opts||{};
-    const m=new THREE.MeshStandardMaterial({color:color,
+    const params={color:color,
       roughness:opts.rough==null?0.62:opts.rough,
       metalness:opts.metal==null?0.08:opts.metal,
-      flatShading:opts.flat!==false,
+      flatShading:opts.flat===true, // v0.6：預設 smooth，只有遠山/岩石/水晶保留 flat
       emissive:opts.emissive||0x000000,
       emissiveIntensity:opts.ei==null?1:opts.ei,
       transparent:!!opts.transparent,opacity:opts.opacity==null?1:opts.opacity,
-      side:opts.double?THREE.DoubleSide:THREE.FrontSide});
+      map:opts.map||null,vertexColors:!!opts.vertexColors,
+      side:opts.double?THREE.DoubleSide:THREE.FrontSide};
+    const m=opts.physical?new THREE.MeshPhysicalMaterial(Object.assign(params,{
+      sheen:opts.sheen==null?0.6:opts.sheen,
+      sheenColor:opts.sheenColor==null?color:opts.sheenColor,
+      sheenRoughness:0.55,clearcoat:opts.clearcoat||0,clearcoatRoughness:0.5}))
+      :new THREE.MeshStandardMaterial(params);
     m.userData.baseEmissive=opts.emissive||0x000000;
     m.userData.baseEI=opts.ei==null?1:opts.ei;
     m.userData.baseOpacity=opts.opacity==null?1:opts.opacity;
@@ -757,7 +786,7 @@ const BattleFX=(()=>{
   function tubeBetween(a,b,r,material){
     const dir=new THREE.Vector3(b.x-a.x,b.y-a.y,b.z-a.z);
     const len=dir.length()||0.001;
-    const m=mesh(new THREE.CylinderGeometry(r,r,len,5),material,
+    const m=mesh(new THREE.CylinderGeometry(r,r,len,12),material,
       (a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
     return m;
@@ -789,332 +818,582 @@ const BattleFX=(()=>{
     const handle=mesh(new THREE.CylinderGeometry(big?0.055:0.035,big?0.055:0.035,
       big?0.42:0.24,8),mat(0x3a2a4a,{rough:0.8}),big?-0.26:-0.16,0,0);
     handle.rotation.z=Math.PI/2;g.add(handle);
-    const pommel=mesh(new THREE.SphereGeometry(big?0.09:0.055,10,8),
+    const pommel=mesh(new THREE.SphereGeometry(big?0.09:0.055,18,12),
       mat(accent,{emissive:accent,ei:1.1,metal:0.4}),big?-0.5:-0.3,0,0);
     g.add(pommel);
-    const tassel=mesh(new THREE.ConeGeometry(0.05,big?0.4:0.24,7),
+    const tassel=mesh(new THREE.ConeGeometry(0.05,big?0.4:0.24,14),
       mat(0xd94f6a,{rough:0.9}),big?-0.55:-0.34,big?-0.24:-0.15,0);
     tassel.rotation.x=Math.PI;g.add(tassel);
     g.userData.accentMats=[edge.material,fuller.material,pommel.material];
     return g;
   }
 
-  /* ---------- 主角 3D 人物：頭臉髮冠/雙層仙袍/關節手臂腿/持劍/披帛 ---------- */
+  /* ---------- v0.6 角色美術：Canvas 貼圖（臉/袍紋）+ 修長比例 + 分層髮束/裙片 ----------
+     診斷 v0.5 醜因：flatShading 全開、5 頭身、圓錐裙、方塊五官/瀏海、單色深袍、暗沉光影。
+     v0.6：smooth shading、約 7.2 頭身、月白底+職業色點綴+金滾邊、貼圖五官、晨光雲海。 */
+  const cssOf=hex=>"#"+hex.toString(16).padStart(6,"0");
+  const texCache={};
+  function canvasTex(size,draw){
+    if(typeof document==="undefined")return null;
+    const c=document.createElement("canvas");c.width=c.height=size;
+    draw(c.getContext("2d"),size);
+    const t=new THREE.CanvasTexture(c);
+    if(THREE.SRGBColorSpace!==undefined)t.colorSpace=THREE.SRGBColorSpace;
+    else if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.SRGBEncoding;
+    t.anisotropy=4;return t;
+  }
+  function faceTexture(){
+    if(texCache.face)return texCache.face;
+    // SphereGeometry 正面 +z 對應 u=0.25 -> canvas x=128 為臉中心；canvas 上方=頭頂
+    texCache.face=canvasTex(512,(x)=>{
+      const g=x.createLinearGradient(0,0,0,512);
+      g.addColorStop(0,"#ffe7cd");g.addColorStop(0.45,"#f9d3ac");
+      g.addColorStop(0.8,"#f0bd90");g.addColorStop(1,"#e3a87c");
+      x.fillStyle=g;x.fillRect(0,0,512,512);
+      const hl=x.createRadialGradient(128,235,8,128,235,130);
+      hl.addColorStop(0,"rgba(255,250,238,0.55)");hl.addColorStop(1,"rgba(255,250,238,0)");
+      x.fillStyle=hl;x.fillRect(0,90,256,320);
+      [-1,1].forEach(s=>{
+        const cx=128+s*30;
+        // 腮紅
+        const bl=x.createRadialGradient(cx+s*4,304,2,cx+s*4,304,27);
+        bl.addColorStop(0,"rgba(244,130,130,0.34)");bl.addColorStop(1,"rgba(244,130,130,0)");
+        x.fillStyle=bl;x.beginPath();x.arc(cx+s*4,304,27,0,7);x.fill();
+        // 劍眉（漸細、微揚）
+        x.fillStyle="#33241a";x.beginPath();
+        x.moveTo(cx-s*17,210);x.quadraticCurveTo(cx,198,cx+s*19,194);
+        x.quadraticCurveTo(cx+s*10,203,cx-s*8,214);x.quadraticCurveTo(cx-s*15,215,cx-s*17,210);
+        x.fill();
+        // 丹鳳眼：眼白/虹膜/瞳孔/高光/睫毛眼線/雙眼皮
+        x.fillStyle="#fffaf2";x.beginPath();
+        x.moveTo(cx-15,244);x.quadraticCurveTo(cx,231,cx+15,242);
+        x.quadraticCurveTo(cx,252,cx-15,244);x.fill();
+        const iris=x.createRadialGradient(cx,241,1,cx,241,8);
+        iris.addColorStop(0,"#7a4a26");iris.addColorStop(0.7,"#3d2412");iris.addColorStop(1,"#1c0f06");
+        x.fillStyle=iris;x.beginPath();x.arc(cx,241,7.6,0,7);x.fill();
+        x.fillStyle="#0d0703";x.beginPath();x.arc(cx,241,3.6,0,7);x.fill();
+        x.fillStyle="rgba(255,255,255,0.95)";x.beginPath();x.arc(cx-2.4,237.6,2,0,7);x.fill();
+        x.strokeStyle="#241610";x.lineWidth=3.4;x.lineCap="round";x.beginPath();
+        x.moveTo(cx-15,244);x.quadraticCurveTo(cx,230,cx+15,241);
+        x.quadraticCurveTo(cx+s*19,239,cx+s*21,235);x.stroke();
+        x.strokeStyle="rgba(60,36,22,0.55)";x.lineWidth=1.6;x.beginPath();
+        x.moveTo(cx-13,236);x.quadraticCurveTo(cx,226,cx+13,234);x.stroke();
+        x.strokeStyle="rgba(120,70,45,0.4)";x.lineWidth=1.3;x.beginPath();
+        x.moveTo(cx-11,248);x.quadraticCurveTo(cx,254,cx+11,247);x.stroke();
+      });
+      // 鼻影（不用錐鼻）：鼻樑高光 + 鼻翼陰影 + 鼻孔
+      x.strokeStyle="rgba(255,246,230,0.7)";x.lineWidth=5;x.lineCap="round";
+      x.beginPath();x.moveTo(128,252);x.lineTo(128,284);x.stroke();
+      x.strokeStyle="rgba(176,110,70,0.5)";x.lineWidth=3;
+      x.beginPath();x.moveTo(121,292);x.quadraticCurveTo(128,297,135,292);x.stroke();
+      x.fillStyle="rgba(120,66,40,0.65)";
+      x.beginPath();x.arc(121.5,291,2.1,0,7);x.fill();
+      x.beginPath();x.arc(134.5,291,2.1,0,7);x.fill();
+      // 唇
+      const lip=x.createLinearGradient(0,330,0,352);
+      lip.addColorStop(0,"#d97a76");lip.addColorStop(0.5,"#c4525a");lip.addColorStop(1,"#a83e48");
+      x.fillStyle=lip;x.beginPath();
+      x.moveTo(110,341);x.quadraticCurveTo(121,332,128,337);
+      x.quadraticCurveTo(135,332,146,341);x.quadraticCurveTo(137,353,128,353);
+      x.quadraticCurveTo(119,353,110,341);x.fill();
+      x.strokeStyle="rgba(110,32,38,0.8)";x.lineWidth=1.8;x.beginPath();
+      x.moveTo(112,341);x.quadraticCurveTo(128,345,144,341);x.stroke();
+      x.fillStyle="rgba(255,220,215,0.5)";x.beginPath();
+      x.ellipse(128,348,7,2.4,0,0,7);x.fill();
+    });
+    return texCache.face;
+  }
+  function robeTexture(accentHex){
+    const key="robe"+accentHex;
+    if(texCache[key])return texCache[key];
+    const accent=cssOf(accentHex);
+    texCache[key]=canvasTex(512,(x)=>{
+      const g=x.createLinearGradient(0,0,0,512);
+      g.addColorStop(0,"#fffaf0");g.addColorStop(0.55,"#f6eeda");g.addColorStop(1,"#e9dcbf");
+      x.fillStyle=g;x.fillRect(0,0,512,512);
+      // 祥雲暗紋（原創程序繪製螺旋雲紋）
+      x.strokeStyle=accent;x.lineWidth=5;x.lineCap="round";
+      for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+        const cx=64+col*128+(row%2)*56,cy=70+row*112;
+        x.globalAlpha=0.15;x.beginPath();
+        for(let a=0;a<Math.PI*3.4;a+=0.25){
+          const r=4+a*4.6,px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r*0.62;
+          if(a===0)x.moveTo(px,py);else x.lineTo(px,py);
+        }
+        x.stroke();
+        x.globalAlpha=0.20;x.beginPath();
+        x.moveTo(cx-34,cy+24);x.quadraticCurveTo(cx,cy+8,cx+36,cy+24);x.stroke();
+      }
+      x.globalAlpha=1;
+      // 布料直紋陰影
+      for(let i=0;i<16;i++){
+        x.fillStyle=i%2?"rgba(120,95,60,0.05)":"rgba(255,255,255,0.06)";
+        x.fillRect(i*32,0,16,512);
+      }
+      // 下擺紋樣帶（canvas 底部 = lathe v=0 下擺）
+      x.fillStyle=accent;x.globalAlpha=0.30;x.fillRect(0,438,512,74);x.globalAlpha=1;
+      x.strokeStyle="#c9a24f";x.lineWidth=4;x.beginPath();
+      x.moveTo(0,440);x.lineTo(512,440);x.stroke();
+      x.lineWidth=3.4;x.beginPath();
+      for(let i=0;i<8;i++){
+        x.moveTo(i*64,492);
+        x.quadraticCurveTo(i*64+16,462,i*64+32,492);
+        x.quadraticCurveTo(i*64+48,462,i*64+64,492);
+      }
+      x.stroke();
+      x.fillStyle="#e8c476";
+      for(let i=0;i<16;i++){x.beginPath();x.arc(16+i*32,458,3,0,7);x.fill()}
+    });
+    return texCache[key];
+  }
+  // 髮束/鬃毛：扁錐髮片，pivot 在根部、髮尖朝下（呼叫端旋轉定位）
+  function strand(len,r,material){
+    const pivot=grp(0,0,0);
+    const m=mesh(new THREE.ConeGeometry(r,len,14),material,0,-len/2,0);
+    m.scale.z=0.42;m.rotation.z=Math.PI;pivot.add(m);
+    return pivot;
+  }
+  // 披帛：漸層色帶（根部白 -> 尾端功法色），半透明
+  function ribbonMesh(len,width){
+    const seg=14,pos=[],col=[],idx=[],factors=[];
+    for(let i=0;i<=seg;i++){
+      const t=i/seg,y=-len*t,z=-0.62*t*t-0.08*t,x=Math.sin(t*2.4)*0.055;
+      pos.push(x-width/2,y,z,x+width/2,y,z);
+      factors.push(t,t);col.push(1,1,1,1,1,1);
+      if(i<seg){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
+    geo.setIndex(idx);geo.computeVertexNormals();
+    geo.userData.factors=factors;
+    const material=mat(0xffffff,{vertexColors:true,transparent:true,opacity:0.60,
+      double:true,rough:0.5,physical:true,sheen:0.9});
+    const m=new THREE.Mesh(geo,material);m.castShadow=false;
+    return m;
+  }
+  function recolorRibbons(actor,hex){
+    const target=new THREE.Color(hex),white=new THREE.Color(0xffffff);
+    (actor.ribbonGeos||[]).forEach(geo=>{
+      const attr=geo.attributes.color;
+      geo.userData.factors.forEach((t,i)=>{
+        const c=white.clone().lerp(target,0.25+0.75*t);
+        attr.setXYZ(i,c.r,c.g,c.b);
+      });
+      attr.needsUpdate=true;
+    });
+  }
+  function setTechColor(actor,hex){
+    if(!actor||hex==null)return;
+    actor.techColor=hex;
+    (actor.glowMats||[]).forEach(m=>{
+      if(m.color)m.color.setHex(hex);
+      if(m.emissive){m.emissive.setHex(hex);m.userData.baseEmissive=hex}
+    });
+    recolorRibbons(actor,hex);
+  }
+
+  /* ---------- 主角 3D 人物 v0.6：修長比例/貼圖五官/分層長髮/月白仙袍 ---------- */
   const PALETTES={
-    sword:{robe:0x2e6f8e,robe2:0xe9f2f0,accent:0x4fd8c4,trim:0xe8c476,hair:0x1c2430},
-    body:{robe:0x8e3a2e,robe2:0xf2e3d5,accent:0xff8a5a,trim:0xe8c476,hair:0x241a16},
-    pill:{robe:0x4a7a3a,robe2:0xeef2dd,accent:0xa8e063,trim:0xe8c476,hair:0x1a241c},
-    ally1:{robe:0x3a4a9e,robe2:0xe3e9f7,accent:0x57b8ff,trim:0xdfe6f2,hair:0x141c2c},
-    ally2:{robe:0x7a3a7e,robe2:0xf3e6f5,accent:0xc084fc,trim:0xe8c476,hair:0x221428},
-    ally3:{robe:0x9e7a2e,robe2:0xf7eed3,accent:0xffd94f,trim:0xfff0c0,hair:0x2c2014}};
+    sword:{robe:0x2e7fa8,robe2:0xf7f1e2,accent:0x4fd8c4,trim:0xe8c476,hair:0x232c3a},
+    body:{robe:0xb04a32,robe2:0xf8efe0,accent:0xff9a5a,trim:0xe8c476,hair:0x2c201a},
+    pill:{robe:0x4a9a5a,robe2:0xf5f3e2,accent:0xa8e063,trim:0xe8c476,hair:0x1f2c22},
+    ally1:{robe:0x4a5fc0,robe2:0xf2f0ea,accent:0x57b8ff,trim:0xdfe6f2,hair:0x1a2338},
+    ally2:{robe:0x8a4aa8,robe2:0xf7eef4,accent:0xc084fc,trim:0xe8c476,hair:0x2a1a33},
+    ally3:{robe:0xc09a3a,robe2:0xfaf3dd,accent:0xffd94f,trim:0xfff0c0,hair:0x352716}};
   function buildHero3D(paletteKey){
     const P=PALETTES[paletteKey]||PALETTES.sword;
-    const skin=mat(0xf2c9a4,{rough:0.55});
-    const robe=mat(P.robe,{rough:0.72}),robe2=mat(P.robe2,{rough:0.78});
+    const robeTex=robeTexture(P.accent);
+    const skin=mat(0xffffff,{rough:0.5,physical:true,clearcoat:0.25,sheen:0.3,map:faceTexture()});
+    const skinPlain=mat(0xf6c79c,{rough:0.52,physical:true,clearcoat:0.2,sheen:0.3});
+    const robe=mat(P.robe,{rough:0.58,physical:true,sheen:0.85,sheenColor:P.accent,map:robeTex,double:true});
+    const robePlain=mat(P.robe,{rough:0.6,physical:true,sheen:0.8,sheenColor:P.accent,double:true});
+    const robe2=mat(P.robe2,{rough:0.62,physical:true,sheen:0.9,sheenColor:0xfff2d8,map:robeTex,double:true});
     const accent=mat(P.accent,{emissive:P.accent,ei:0.55,rough:0.4});
-    const trim=mat(P.trim,{metal:0.65,rough:0.35,emissive:0x6a4a10,ei:0.3});
-    const hairM=mat(P.hair,{rough:0.85});
-    const dark=mat(0x14181f,{rough:0.7});
+    const trim=mat(P.trim,{metal:0.75,rough:0.28,emissive:0x6a4a10,ei:0.3});
+    const hairM=mat(P.hair,{rough:0.42,physical:true,sheen:1.0,sheenColor:0x8fb8d8,clearcoat:0.35});
+    const dark=mat(0x2c3e4a,{rough:0.65});
     const root=grp(0,0,0),body=grp(0,0,0);root.add(body);
-    // 雙層仙袍下擺（外袍 + 內袍 + 前襟垂片）
-    const skirt=mesh(new THREE.CylinderGeometry(0.30,0.64,1.02,14,1,true),robe,0,0.62,0);
-    skirt.material.side=THREE.DoubleSide;body.add(skirt);
-    const skirt2=mesh(new THREE.CylinderGeometry(0.24,0.48,0.92,12,1,true),robe2,0,0.58,0.02);
-    skirt2.material.side=THREE.DoubleSide;body.add(skirt2);
-    const frontPanel=mesh(new THREE.BoxGeometry(0.30,0.86,0.035),robe2,0,0.58,0.34);
-    frontPanel.rotation.x=0.13;body.add(frontPanel);
-    const panelTrim=mesh(new THREE.BoxGeometry(0.34,0.07,0.04),trim,0,0.18,0.40);
-    panelTrim.rotation.x=0.13;body.add(panelTrim);
-    // 軀幹：胸膛 + 交領衣襟 + 肩甲
-    const torso=mesh(new THREE.CylinderGeometry(0.27,0.33,0.62,12),robe,0,1.32,0);
-    torso.scale.z=0.78;body.add(torso);
-    const chest=mesh(new THREE.SphereGeometry(0.30,14,10),robe,0,1.52,0);
-    chest.scale.set(1.08,0.82,0.74);body.add(chest);
-    [-1,1].forEach(s=>{
-      const lapel=mesh(new THREE.BoxGeometry(0.10,0.52,0.035),robe2,s*0.11,1.44,0.225);
-      lapel.rotation.z=s*0.52;body.add(lapel);
-      const lapelTrim=mesh(new THREE.BoxGeometry(0.035,0.52,0.04),trim,s*0.175,1.44,0.23);
-      lapelTrim.rotation.z=s*0.52;body.add(lapelTrim);
-      const shoulder=mesh(new THREE.SphereGeometry(0.17,12,9),robe,s*0.38,1.58,0);
-      shoulder.scale.set(1.15,0.8,1);body.add(shoulder);
-      const pauldron=mesh(new THREE.SphereGeometry(0.15,12,8),trim,s*0.42,1.64,0);
-      pauldron.scale.set(1.1,0.55,1.1);body.add(pauldron);
+    const sway=[]; // {o,ph,amp,ax,base} 頭髮/裙片/披帛波動
+    const addSway=(o,amp,ax)=>sway.push({o,ph:Math.random()*6.28,amp,ax:ax||"x",base:o.rotation[ax||"x"]});
+    const lathe=(pts,seg,phiStart,phiLen)=>new THREE.LatheGeometry(
+      pts.map(p=>new THREE.Vector2(p[0],p[1])),seg||28,phiStart||0,phiLen==null?Math.PI*2:phiLen);
+
+    // 內袍下擺：lathe 順身曲線（腰->臀->下擺漸開），月白袍紋
+    const innerSkirt=mesh(lathe([[0.44,0.18],[0.375,0.55],[0.30,0.95],[0.245,1.25],[0.21,1.45],[0.19,1.62]],30),robe2,0,0,0);
+    innerSkirt.scale.z=0.84;body.add(innerSkirt);
+    const hemTrim=mesh(new THREE.TorusGeometry(0.44,0.016,10,44),trim,0,0.18,0);
+    hemTrim.rotation.x=Math.PI/2;hemTrim.scale.y=0.84;body.add(hemTrim);
+    // 外層裙片：6 片 partial lathe 分片、長短錯落、sway（前面留開口露內袍與靴）
+    [0.68,1.5,2.42,-0.68,-1.5,-2.42].forEach((center,i)=>{
+      const pivot=grp(0,1.60,0);body.add(pivot);
+      const lenScale=[0.98,1.06,1.12,0.98,1.06,1.12][i];
+      const panel=mesh(lathe([[0.42,-1.38],[0.34,-1.02],[0.27,-0.62],[0.23,-0.28],[0.205,0.02]],12,center-0.31,0.62),robe,0,0,0);
+      panel.scale.set(1,lenScale,0.86);pivot.add(panel);
+      const trimG=grp(0,-1.38*lenScale,0);pivot.add(trimG);
+      const arc=mesh(new THREE.TorusGeometry(0.42,0.014,8,18,0.62),trim,0,0,0);
+      arc.rotation.x=Math.PI/2;trimG.add(arc);
+      trimG.rotation.y=center+0.31-Math.PI/2;trimG.scale.z=0.86;
+      addSway(pivot,0.045+0.012*(i%3),i%2?"z":"x");
     });
-    const collar=mesh(new THREE.TorusGeometry(0.16,0.045,8,18),robe2,0,1.68,0);
-    collar.rotation.x=Math.PI/2.25;body.add(collar);
-    // 腰帶 + 玉佩 + 垂穗
-    const belt=mesh(new THREE.CylinderGeometry(0.335,0.35,0.13,14),dark,0,1.06,0);
+    // 前襟垂片（職業色，sway）
+    const frontPivot=grp(0,1.58,0.185);body.add(frontPivot);
+    const frontShape=new THREE.Shape();
+    frontShape.moveTo(-0.11,0);frontShape.quadraticCurveTo(0,-0.07,0.11,0);
+    frontShape.lineTo(0.145,-0.98);frontShape.quadraticCurveTo(0,-1.08,-0.145,-0.98);
+    frontShape.closePath();
+    const frontPanel=new THREE.Mesh(new THREE.ShapeGeometry(frontShape,10),robePlain);
+    frontPanel.castShadow=true;frontPivot.add(frontPanel);
+    [-1,1].forEach(s=>{
+      const cord=tubeBetween({x:s*0.115,y:-0.02,z:0.012},{x:s*0.145,y:-0.97,z:0.012},0.011,trim);
+      frontPivot.add(cord);
+    });
+    const frontGem=mesh(new THREE.OctahedronGeometry(0.035),
+      mat(P.accent,{emissive:P.accent,ei:1.4,flat:true}),0,-0.16,0.03);
+    frontPivot.add(frontGem);
+    frontPivot.rotation.x=-0.10;addSway(frontPivot,0.05,"x");
+
+    // 軀幹：lathe 修長腰身（腰 r0.175、胸 r0.235、肩寬約 0.62）
+    const torso=mesh(lathe([[0.175,1.52],[0.185,1.66],[0.215,1.82],[0.235,1.94],[0.205,2.04],[0.13,2.12]],30),robe2,0,0,0);
+    torso.scale.set(1.06,1,0.76);body.add(torso);
+    // 外袍罩衫（背與兩側，前面交領開口）
+    const vest=mesh(lathe([[0.195,1.58],[0.205,1.72],[0.235,1.86],[0.252,1.96],[0.22,2.05],[0.145,2.12]],30,0.58,Math.PI*2-1.16),robe,0,0,0);
+    vest.scale.set(1.06,1,0.76);body.add(vest);
+    [-1,1].forEach(s=>{
+      const shoulder=mesh(new THREE.SphereGeometry(0.13,24,16),robe,s*0.27,2.02,0);
+      shoulder.scale.set(1.18,0.78,1.0);body.add(shoulder);
+      const pauldron=mesh(new THREE.SphereGeometry(0.135,24,12,0,Math.PI*2,0,1.05),trim,s*0.27,2.045,0);
+      pauldron.scale.set(1.18,0.8,1.0);body.add(pauldron);
+      // 交領衣襟片 + 金滾邊
+      const lapShape=new THREE.Shape();
+      lapShape.moveTo(0,0);lapShape.quadraticCurveTo(0.10,-0.08,0.135,-0.32);
+      lapShape.quadraticCurveTo(0.05,-0.36,0,-0.31);lapShape.closePath();
+      const lapel=new THREE.Mesh(new THREE.ShapeGeometry(lapShape,8),robePlain);
+      lapel.castShadow=true;lapel.position.set(s*0.012,2.09,0.152);
+      lapel.scale.x=s;lapel.rotation.y=s*-0.16;lapel.rotation.x=-0.07;body.add(lapel);
+      body.add(tubeBetween({x:s*0.02,y:2.08,z:0.165},{x:s*0.145,y:1.77,z:0.155},0.012,trim));
+    });
+    const collar=mesh(new THREE.TorusGeometry(0.115,0.028,12,28),robe2,0,2.10,0);
+    collar.rotation.x=Math.PI/2.15;body.add(collar);
+    // 寬腰封 + 金扣 + 玉佩流蘇
+    const belt=mesh(new THREE.CylinderGeometry(0.19,0.20,0.14,28),dark,0,1.56,0);
     belt.scale.z=0.8;body.add(belt);
-    const buckle=mesh(new THREE.BoxGeometry(0.16,0.11,0.05),trim,0,1.06,0.28);body.add(buckle);
-    const jade=mesh(new THREE.TorusGeometry(0.075,0.028,8,18),
-      mat(0x4fd8a8,{emissive:0x1f8a66,ei:0.7,rough:0.3}),0.20,0.92,0.27);
+    const beltTrim=mesh(new THREE.TorusGeometry(0.195,0.014,10,36),trim,0,1.625,0);
+    beltTrim.rotation.x=Math.PI/2;beltTrim.scale.y=0.8;body.add(beltTrim);
+    const buckle=mesh(new THREE.SphereGeometry(0.055,18,12),trim,0,1.56,0.165);
+    buckle.scale.set(1.25,0.85,0.45);body.add(buckle);
+    const jade=mesh(new THREE.TorusGeometry(0.05,0.018,10,24),
+      mat(0x4fd8a8,{emissive:0x1f8a66,ei:0.7,rough:0.3}),0.16,1.44,0.14);
     body.add(jade);
-    const jadeTassel=mesh(new THREE.ConeGeometry(0.045,0.26,7),
-      mat(0xd94f6a,{rough:0.9}),0.20,0.72,0.27);
-    jadeTassel.rotation.x=Math.PI;body.add(jadeTassel);
-    // 披帛（雙條，動畫波動）
-    const ribbons=[];
+    const jadeTassel=strand(0.24,0.032,mat(0xd94f6a,{rough:0.85}));
+    jadeTassel.position.set(0.16,1.40,0.14);body.add(jadeTassel);addSway(jadeTassel,0.09,"z");
+    // 披帛雙條（漸層半透明，sway）
+    const ribbons=[],ribbonGeos=[];
     [-1,1].forEach(s=>{
-      const pivot=grp(s*0.30,1.62,-0.16);body.add(pivot);
-      const seg1=mesh(new THREE.BoxGeometry(0.13,0.72,0.02),accent,0,-0.34,-0.10);
-      seg1.rotation.x=0.42;pivot.add(seg1);
-      const seg2=mesh(new THREE.BoxGeometry(0.11,0.66,0.02),accent,0,-0.92,-0.38);
-      seg2.rotation.x=0.75;pivot.add(seg2);
-      ribbons.push(pivot);
+      const pivot=grp(s*0.25,2.00,-0.13);body.add(pivot);
+      const rib=ribbonMesh(1.25,0.15);pivot.add(rib);ribbonGeos.push(rib.geometry);
+      pivot.rotation.z=s*-0.20;pivot.rotation.x=0.25;ribbons.push(pivot);addSway(pivot,0.10,"x");
     });
-    // 手臂（肩關節 -> 上臂 -> 肘關節 -> 寬袖前臂 -> 手）
+    // 手臂（肩->上臂 capsule->肘->寬袖 lathe 垂墜->手）
     function buildArm(side){
-      const shoulder=grp(side*0.44,1.56,0);body.add(shoulder);
-      const upper=mesh(new THREE.CylinderGeometry(0.095,0.085,0.42,10),robe,side*0.05,-0.20,0);
-      upper.rotation.z=side*0.16;shoulder.add(upper);
-      const elbow=grp(side*0.10,-0.42,0);shoulder.add(elbow);
-      const sleeve=mesh(new THREE.CylinderGeometry(0.10,0.21,0.46,12,1,true),robe,0,-0.20,0);
-      sleeve.material.side=THREE.DoubleSide;elbow.add(sleeve);
-      const cuff=mesh(new THREE.TorusGeometry(0.20,0.028,8,16),trim,0,-0.42,0);
+      const shoulder=grp(side*0.31,2.00,0);body.add(shoulder);
+      const upper=mesh(new THREE.CapsuleGeometry(0.055,0.34,6,18),robe2,side*0.03,-0.20,0);
+      upper.rotation.z=side*0.10;shoulder.add(upper);
+      const capSleeve=mesh(new THREE.CylinderGeometry(0.085,0.135,0.26,22,1,true),robe,side*0.02,-0.10,0);
+      capSleeve.rotation.z=side*0.12;shoulder.add(capSleeve);
+      const elbow=grp(side*0.07,-0.42,0);shoulder.add(elbow);
+      const fore=mesh(new THREE.CapsuleGeometry(0.045,0.30,6,16),skinPlain,0,-0.18,0);
+      elbow.add(fore);
+      const sleeve=mesh(lathe([[0.165,-0.50],[0.14,-0.38],[0.105,-0.20],[0.082,0.02]],24),robe,0,0,0);
+      elbow.add(sleeve);
+      const cuff=mesh(new THREE.TorusGeometry(0.165,0.018,10,30),trim,0,-0.50,0);
       cuff.rotation.x=Math.PI/2;elbow.add(cuff);
-      const hand=mesh(new THREE.SphereGeometry(0.075,10,8),skin,0,-0.50,0.02);
-      hand.scale.set(0.85,1.15,0.9);elbow.add(hand);
+      const cuffIn=mesh(new THREE.TorusGeometry(0.148,0.012,8,26),robe2,0,-0.465,0);
+      cuffIn.rotation.x=Math.PI/2;elbow.add(cuffIn);
+      const hand=mesh(new THREE.SphereGeometry(0.052,18,14),skinPlain,0,-0.56,0.01);
+      hand.scale.set(0.8,1.3,0.55);elbow.add(hand);
       return {shoulder,elbow,hand};
     }
     const armR=buildArm(1),armL=buildArm(-1);
-    // 右手持劍（劍尖朝外，揮劍時肩肘連動）
     const handSword=buildSword3D(P.accent,false);
-    handSword.position.set(0.02,-0.52,0.04);handSword.rotation.z=-0.5;
+    handSword.position.set(0.02,-0.58,0.04);handSword.rotation.z=-0.5;
     armR.elbow.add(handSword);
-    // 腿部（髖關節 -> 大腿 -> 膝 -> 小腿 -> 雲靴），飛行拖尾姿態
+    // 腿部（髖->大腿 capsule->膝->小腿->雲靴），飛行拖尾姿態
     function buildLeg(side){
-      const hip=grp(side*0.16,0.98,0);body.add(hip);
-      const thigh=mesh(new THREE.CylinderGeometry(0.11,0.09,0.46,10),robe2,0,-0.22,0);
+      const hip=grp(side*0.11,1.32,0);body.add(hip);
+      const thigh=mesh(new THREE.CapsuleGeometry(0.075,0.46,6,18),robe2,0,-0.28,0);
       hip.add(thigh);
-      const knee=grp(0,-0.46,0);hip.add(knee);
-      const shin=mesh(new THREE.CylinderGeometry(0.08,0.065,0.44,10),dark,0,-0.20,0);
+      const knee=grp(0,-0.56,0);hip.add(knee);
+      const shin=mesh(new THREE.CapsuleGeometry(0.055,0.42,6,16),dark,0,-0.25,0);
       knee.add(shin);
-      const boot=mesh(new THREE.BoxGeometry(0.13,0.09,0.30),dark,0,-0.44,0.07);
-      knee.add(boot);
-      const bootTrim=mesh(new THREE.BoxGeometry(0.14,0.04,0.10),trim,0,-0.40,0.20);
-      knee.add(bootTrim);
+      const bootTrim=mesh(new THREE.TorusGeometry(0.062,0.014,8,22),trim,0,-0.44,0);
+      bootTrim.rotation.x=Math.PI/2;knee.add(bootTrim);
+      const boot=mesh(new THREE.SphereGeometry(0.075,18,12),dark,0,-0.54,0.06);
+      boot.scale.set(0.85,0.55,1.9);knee.add(boot);
+      const toe=mesh(new THREE.ConeGeometry(0.032,0.11,12),trim,0,-0.50,0.20);
+      toe.rotation.x=1.05;knee.add(toe);
       hip.rotation.x=0.28;knee.rotation.x=-0.38;
       return {hip,knee};
     }
     const legR=buildLeg(1),legL=buildLeg(-1);
-    // 頭臉髮型髮冠
-    const head=grp(0,1.86,0);body.add(head);
-    const neck=mesh(new THREE.CylinderGeometry(0.085,0.10,0.18,10),skin,0,-0.16,0);
+    // 頭臉（貼圖五官、修長臉型）+ 分層長髮 + 精緻髮冠
+    const head=grp(0,2.40,0);body.add(head);
+    const neck=mesh(new THREE.CapsuleGeometry(0.05,0.12,6,16),skinPlain,0,-0.20,0);
     head.add(neck);
-    const face=mesh(new THREE.SphereGeometry(0.215,18,14),skin,0,0.02,0);
-    face.scale.set(0.88,1.08,0.92);head.add(face);
-    const jaw=mesh(new THREE.SphereGeometry(0.15,14,10),skin,0,-0.13,0.05);
-    jaw.scale.set(0.82,0.8,0.85);head.add(jaw);
+    const face=mesh(new THREE.SphereGeometry(0.155,32,24),skin,0,0,0);
+    face.scale.set(0.92,1.12,0.94);head.add(face);
     [-1,1].forEach(s=>{
-      const ear=mesh(new THREE.SphereGeometry(0.05,8,7),skin,s*0.19,0,0);
-      ear.scale.set(0.5,1,0.7);head.add(ear);
-      const eye=mesh(new THREE.SphereGeometry(0.026,8,7),
-        mat(0x10131a,{rough:0.25,emissive:P.accent,ei:0.35}),s*0.075,0.045,0.185);
-      eye.scale.set(1.25,0.75,0.5);head.add(eye);
-      const brow=mesh(new THREE.BoxGeometry(0.085,0.018,0.02),hairM,s*0.078,0.115,0.19);
-      brow.rotation.z=s*-0.16;head.add(brow);
-      const sideLock=mesh(new THREE.BoxGeometry(0.07,0.52,0.05),hairM,s*0.20,-0.22,0.06);
-      sideLock.rotation.z=s*0.08;head.add(sideLock);
+      const ear=mesh(new THREE.SphereGeometry(0.032,14,10),skinPlain,s*0.142,-0.01,0);
+      ear.scale.set(0.45,1,0.65);head.add(ear);
     });
-    const nose=mesh(new THREE.ConeGeometry(0.028,0.09,7),skin,0,-0.03,0.20);
-    nose.rotation.x=Math.PI/2.3;head.add(nose);
-    const mouth=mesh(new THREE.BoxGeometry(0.07,0.016,0.02),
-      mat(0xa85a52,{rough:0.6}),0,-0.135,0.175);
-    head.add(mouth);
-    const hairCap=mesh(new THREE.SphereGeometry(0.235,18,12),hairM,0,0.10,-0.045);
-    hairCap.scale.set(0.94,1.02,0.98);head.add(hairCap);
-    const fringe=mesh(new THREE.BoxGeometry(0.30,0.10,0.06),hairM,0,0.20,0.15);
-    fringe.rotation.x=0.35;head.add(fringe);
-    const backHair=mesh(new THREE.CylinderGeometry(0.13,0.05,0.95,10),hairM,0,-0.42,-0.20);
-    backHair.rotation.x=0.22;backHair.scale.z=0.55;head.add(backHair);
-    const topknot=mesh(new THREE.SphereGeometry(0.105,12,9),hairM,0,0.34,-0.03);
-    topknot.scale.set(0.9,1.1,0.9);head.add(topknot);
-    const crown=mesh(new THREE.CylinderGeometry(0.115,0.135,0.13,12,1,true),trim,0,0.36,-0.03);
-    crown.material.side=THREE.DoubleSide;head.add(crown);
-    const crownGem=mesh(new THREE.OctahedronGeometry(0.05),
-      mat(P.accent,{emissive:P.accent,ei:1.5}),0,0.38,0.10);
-    head.add(crownGem);
-    const pin=mesh(new THREE.CylinderGeometry(0.016,0.016,0.42,7),trim,0,0.40,-0.03);
-    pin.rotation.z=Math.PI/2.15;head.add(pin);
+    const hairCap=mesh(new THREE.SphereGeometry(0.170,32,22,0,Math.PI*2,0,1.85),hairM,0,0.045,-0.038);
+    hairCap.scale.set(0.97,1.10,1.0);hairCap.rotation.x=-0.18;head.add(hairCap);
+    // 瀏海髮片（斜分 5 片）
+    [[-0.105,0.20,0.42],[-0.055,0.17,0.22],[0,0.155,0.02],[0.055,0.17,-0.20],[0.105,0.21,-0.40]]
+    .forEach(([fx,len,tilt])=>{
+      const fr=strand(len,0.044,hairM);
+      fr.position.set(fx,0.145,0.115-Math.abs(fx)*0.35);
+      fr.rotation.z=tilt;fr.rotation.x=-0.16;head.add(fr);
+    });
+    // 兩側鬢髮束（sway）
     [-1,1].forEach(s=>{
-      const pinEnd=mesh(new THREE.SphereGeometry(0.035,8,7),accent,s*0.20,0.40+(s>0?-0.03:0.03),-0.03);
+      [[0.15,0.03,0.56],[0.155,-0.05,0.44]].forEach(([lx,lz,len],i)=>{
+        const lock=strand(len,0.05-i*0.008,hairM);
+        lock.position.set(s*lx,0.07,lz);lock.rotation.z=s*0.07;
+        head.add(lock);addSway(lock,0.07,"z");
+      });
+    });
+    // 背後長髮 7 束垂到腰下（sway）
+    for(let i=0;i<7;i++){
+      const t=i/6-0.5,len=0.98+0.22*(1-Math.abs(t)*1.6);
+      const back=strand(len,0.056,hairM);
+      back.position.set(t*0.24,0.10,-0.145+Math.abs(t)*0.03);
+      back.rotation.x=0.15;back.rotation.z=t*0.22;
+      head.add(back);addSway(back,0.06,"x");
+    }
+    // 小髮髻 + 金冠環 + 玉簪 + 垂珠
+    const bun=mesh(new THREE.SphereGeometry(0.072,22,16),hairM,0,0.255,-0.035);
+    bun.scale.set(0.95,0.9,0.95);head.add(bun);
+    const crownRing=mesh(new THREE.TorusGeometry(0.078,0.015,10,28),trim,0,0.245,-0.035);
+    crownRing.rotation.x=Math.PI/2.3;head.add(crownRing);
+    const crownGem=mesh(new THREE.OctahedronGeometry(0.032),
+      mat(P.accent,{emissive:P.accent,ei:1.6,flat:true}),0,0.27,0.045);
+    head.add(crownGem);
+    const pin=mesh(new THREE.CylinderGeometry(0.011,0.011,0.36,10),trim,0,0.27,-0.035);
+    pin.rotation.z=Math.PI/2.1;head.add(pin);
+    [-1,1].forEach(s=>{
+      const pinEnd=mesh(new THREE.SphereGeometry(0.026,14,10),accent,s*0.175,0.27+(s>0?-0.026:0.026),-0.035);
       head.add(pinEnd);
     });
+    for(let i=0;i<3;i++){
+      const bead=mesh(new THREE.SphereGeometry(0.016-i*0.002,10,8),accent,0.165,0.20-i*0.045,-0.02);
+      head.add(bead);
+    }
     // 腳下飛劍 + 環繞法寶飛劍 + 靈氣光環 + 施法劍陣
     const flySword=buildSword3D(P.accent,true);
     flySword.position.set(-0.85,-0.02,0);flySword.rotation.y=0.12;root.add(flySword);
-    const swordGlow=mesh(new THREE.ConeGeometry(0.30,1.7,12,1,true),
+    const swordGlow=mesh(new THREE.ConeGeometry(0.30,1.7,20,1,true),
       mat(P.accent,{emissive:P.accent,ei:1.2,transparent:true,opacity:0.20,double:true}),
       -1.85,-0.02,0);
-    swordGlow.rotation.z=-Math.PI/2;root.add(swordGlow);
+    swordGlow.rotation.z=-Math.PI/2;swordGlow.castShadow=false;root.add(swordGlow);
     const orbit=[];
     for(let i=0;i<4;i++){
-      const s=buildSword3D(i?0x57b8ff:0xffd94f,false);
+      const s=buildSword3D(P.accent,false);
       s.scale.set(0.72,0.72,0.72);root.add(s);orbit.push(s);
     }
-    const aura=mesh(new THREE.TorusGeometry(0.82,0.024,8,42),
-      mat(P.accent,{emissive:P.accent,ei:1.3,transparent:true,opacity:0.75}),0,1.18,0);
-    aura.rotation.x=Math.PI/2.35;root.add(aura);
-    const magic=grp(0,1.25,0);magic.visible=false;root.add(magic);
+    const aura=mesh(new THREE.TorusGeometry(0.78,0.022,10,56),
+      mat(P.accent,{emissive:P.accent,ei:1.3,transparent:true,opacity:0.75}),0,1.32,0);
+    aura.rotation.x=Math.PI/2.35;aura.castShadow=false;root.add(aura);
+    const magic=grp(0,1.42,0);magic.visible=false;root.add(magic);
+    const magicMats=[];
     [0.95,0.72].forEach((r,i)=>{
-      const ring=mesh(new THREE.TorusGeometry(r,0.028,8,48),
-        mat(P.accent,{emissive:P.accent,ei:1.8,transparent:true,opacity:0.9}),0,0,0);
-      ring.rotation.x=Math.PI/2+i*0.5;magic.add(ring);
+      const ringMat=mat(P.accent,{emissive:P.accent,ei:1.8,transparent:true,opacity:0.9});
+      magicMats.push(ringMat);
+      const ring=mesh(new THREE.TorusGeometry(r,0.026,10,64),ringMat,0,0,0);
+      ring.rotation.x=Math.PI/2+i*0.5;ring.castShadow=false;magic.add(ring);
       for(let k=0;k<8;k++){
         const a=k/8*Math.PI*2;
         const rune=mesh(new THREE.BoxGeometry(0.09,0.09,0.03),
           mat(0xffd94f,{emissive:0xffd94f,ei:1.4}),
           Math.cos(a)*r,Math.sin(a)*r*0.32,Math.sin(a)*r*0.9);
-        rune.rotation.z=a;magic.add(rune);
+        rune.rotation.z=a;rune.castShadow=false;magic.add(rune);
       }
     });
-    const actor={root,body,head,armR,armL,legR,legL,ribbons,orbit,flySword,
-      swordGlow,aura,magic,handSword,parts:{robe,robe2,accent,trim,hairM},
+    const glowMats=[accent,aura.material,swordGlow.material,frontGem.material,crownGem.material,
+      ...magicMats,...flySword.userData.accentMats,...handSword.userData.accentMats,
+      ...orbit.flatMap(s=>s.userData.accentMats)];
+    const actor={root,body,head,armR,armL,legR,legL,ribbons,ribbonGeos,sway,orbit,flySword,
+      swordGlow,aura,magic,handSword,glowMats,techColor:P.accent,paletteKey,
+      parts:{robe,robePlain,robe2,accent,trim,hairM,skin},
       anim:null,animT:0,animDur:0.62,hurt:0,flash:0,flashHex:0xffffff,flashI:0.8,
       phase:Math.random()*6.28,base:{x:0,y:0,z:0},name:"",isAI:false,nameEl:null};
+    recolorRibbons(actor,P.accent);
     actor.mats=collectMats(root);
     return actor;
   }
   function recolorHero(actor,paletteKey){
     const P=PALETTES[paletteKey];if(!P||!actor)return;
+    actor.paletteKey=paletteKey;
     actor.parts.robe.color.setHex(P.robe);
+    actor.parts.robe.map=robeTexture(P.accent);actor.parts.robe.needsUpdate=true;
+    actor.parts.robePlain.color.setHex(P.robe);
     actor.parts.robe2.color.setHex(P.robe2);
-    actor.parts.accent.color.setHex(P.accent);
-    actor.parts.accent.emissive.setHex(P.accent);
-    actor.parts.accent.userData.baseEmissive=P.accent;
+    actor.parts.robe2.map=robeTexture(P.accent);actor.parts.robe2.needsUpdate=true;
     actor.parts.hairM.color.setHex(P.hair);
+    setTechColor(actor,actor.techColor==null?P.accent:actor.techColor);
   }
 
-  /* ---------- 妖獸 / 妖王 3D 模型：身頭角翅尾爪、妖王加冠 ---------- */
+  /* ---------- 妖獸 / 妖王 3D 模型 v0.6：流線身形/分層鬃毛/漸層翼膜/彎曲分節角 ---------- */
   function buildBeast3D(){
-    const hide=mat(0x4a3a5e,{rough:0.82});
-    const hide2=mat(0x6a4a72,{rough:0.85});
-    const belly=mat(0x9a7a8e,{rough:0.9});
-    const bone=mat(0xe8dcc0,{rough:0.55});
-    const crystal=mat(0x57b8ff,{emissive:0x57b8ff,ei:1.5,rough:0.3,metal:0.3});
-    const eyeM=mat(0xffd94f,{emissive:0xff9a1e,ei:2.0,rough:0.25});
-    const wingM=mat(0x3a2a52,{rough:0.85,double:true,transparent:true,opacity:0.94});
+    const hide=mat(0x4a6ea8,{rough:0.55,physical:true,sheen:0.7,sheenColor:0x9fd0ff});
+    const hide2=mat(0x7aa2cc,{rough:0.6,physical:true,sheen:0.7,sheenColor:0xbfe0ff});
+    const belly=mat(0xd8e4ee,{rough:0.75});
+    const bone=mat(0xf2e8d0,{rough:0.45});
+    const crystal=mat(0x57b8ff,{emissive:0x57b8ff,ei:1.5,rough:0.25,metal:0.3,flat:true});
+    const eyeM=mat(0xffd94f,{emissive:0xff9a1e,ei:2.2,rough:0.2});
+    const maneM=mat(0x35507e,{rough:0.5,physical:true,sheen:0.9,sheenColor:0x57b8ff});
+    const wingM=mat(0xffffff,{vertexColors:true,rough:0.55,double:true,transparent:true,opacity:0.94,
+      physical:true,sheen:0.8});
     const root=grp(0,0,0),body=grp(0,0,0);root.add(body);
-    const torso=mesh(new THREE.SphereGeometry(0.80,16,12),hide,0,0,0);
-    torso.scale.set(1.28,0.84,0.80);body.add(torso);
-    const chest=mesh(new THREE.SphereGeometry(0.62,14,11),hide2,-0.62,0.05,0);
-    chest.scale.set(1,0.95,0.88);body.add(chest);
-    const bellyM=mesh(new THREE.SphereGeometry(0.62,14,10),belly,-0.05,-0.34,0);
-    bellyM.scale.set(1.25,0.62,0.72);body.add(bellyM);
+    // 流線軀幹（capsule）+ 胸膛 + 淺色腹
+    const torso=mesh(new THREE.CapsuleGeometry(0.54,0.95,8,26),hide,0,0,0);
+    torso.rotation.z=Math.PI/2;torso.scale.set(0.92,1,0.84);body.add(torso);
+    const chest=mesh(new THREE.SphereGeometry(0.56,26,18),hide2,-0.62,0.04,0);
+    chest.scale.set(1,0.95,0.86);body.add(chest);
+    const bellyM=mesh(new THREE.SphereGeometry(0.54,24,16),belly,-0.02,-0.32,0);
+    bellyM.scale.set(1.3,0.6,0.7);body.add(bellyM);
+    const neck=mesh(new THREE.CapsuleGeometry(0.33,0.48,8,22),hide2,-0.82,0.30,0);
+    neck.rotation.z=1.0;body.add(neck);
     // 背脊骨刺 + 元素水晶
     for(let i=0;i<6;i++){
-      const x=-0.55+i*0.30,y=0.58-Math.abs(i-2.2)*0.07;
-      const spike=mesh(new THREE.ConeGeometry(0.10,0.42-i*0.03,7),bone,x,y,0);
-      spike.rotation.z=-0.35;body.add(spike);
+      const x=-0.55+i*0.30,y=0.52-Math.abs(i-2.2)*0.06;
+      const spike=mesh(new THREE.ConeGeometry(0.09,0.40-i*0.03,14),bone,x,y,0);
+      spike.rotation.z=-0.35;spike.scale.z=0.6;body.add(spike);
       if(i%2===0){
-        const cr=mesh(new THREE.OctahedronGeometry(0.13),crystal,x+0.13,y+0.12,0);
+        const cr=mesh(new THREE.OctahedronGeometry(0.13),crystal,x+0.13,y+0.14,0);
         cr.scale.y=1.7;body.add(cr);
       }
     }
-    // 頭：顱/吻/下顎/獠牙/眼/眉骨/雙角/耳/鬃毛
-    const head=grp(-1.18,0.38,0);body.add(head);
-    const skull=mesh(new THREE.SphereGeometry(0.46,16,12),hide2,0,0,0);
-    skull.scale.set(1.05,0.92,0.88);head.add(skull);
-    const muzzle=mesh(new THREE.BoxGeometry(0.52,0.30,0.42),hide,-0.42,-0.10,0);
-    muzzle.rotation.z=0.08;head.add(muzzle);
-    const nose=mesh(new THREE.BoxGeometry(0.14,0.16,0.30),mat(0x2a1c34,{rough:0.6}),-0.68,0.02,0);
-    head.add(nose);
-    const jaw=grp(-0.12,-0.30,0);head.add(jaw);
-    const jawM=mesh(new THREE.BoxGeometry(0.55,0.13,0.36),hide,-0.28,-0.05,0);
-    jaw.add(jawM);
+    // 頭：顱/吻/下顎/獠牙/發光眼/眉骨/彎曲分節角/耳/分層鬃毛
+    const head=grp(-1.22,0.44,0);body.add(head);
+    const skull=mesh(new THREE.SphereGeometry(0.44,28,20),hide2,0,0,0);
+    skull.scale.set(1.08,0.92,0.86);head.add(skull);
+    const muzzle=mesh(new THREE.SphereGeometry(0.30,24,16),hide,-0.40,-0.12,0);
+    muzzle.scale.set(1.18,0.66,0.76);head.add(muzzle);
+    const nose=mesh(new THREE.SphereGeometry(0.10,18,12),mat(0x5a3442,{rough:0.45}),-0.70,-0.04,0);
+    nose.scale.set(0.9,0.72,1.15);head.add(nose);
+    const jaw=grp(-0.10,-0.30,0);head.add(jaw);
+    const jawM=mesh(new THREE.CapsuleGeometry(0.095,0.36,6,16),hide,-0.26,-0.03,0);
+    jawM.rotation.z=Math.PI/2;jawM.scale.z=1.5;jaw.add(jawM);
     [-1,1].forEach(s=>{
-      const fang=mesh(new THREE.ConeGeometry(0.05,0.30,7),bone,-0.58,-0.30,s*0.15);
+      const fang=mesh(new THREE.ConeGeometry(0.045,0.30,12),bone,-0.58,-0.30,s*0.14);
       fang.rotation.x=Math.PI;head.add(fang);
-      const fang2=mesh(new THREE.ConeGeometry(0.04,0.20,7),bone,-0.50,0.02,s*0.14);
+      const fang2=mesh(new THREE.ConeGeometry(0.036,0.20,12),bone,-0.50,0.04,s*0.13);
       jaw.add(fang2);
-      const eye=mesh(new THREE.SphereGeometry(0.065,10,8),eyeM,-0.30,0.14,s*0.34);
-      eye.scale.set(0.7,1,1);head.add(eye);
-      const brow=mesh(new THREE.BoxGeometry(0.26,0.07,0.10),hide,-0.28,0.27,s*0.33);
-      brow.rotation.z=0.4;brow.rotation.y=s*0.3;head.add(brow);
-      const horn1=mesh(new THREE.ConeGeometry(0.11,0.72,8),bone,0.22,0.52,s*0.30);
-      horn1.rotation.z=-0.85;horn1.rotation.x=s*0.35;head.add(horn1);
-      const horn2=mesh(new THREE.ConeGeometry(0.07,0.46,8),bone,0.48,0.78,s*0.42);
-      horn2.rotation.z=-1.25;horn2.rotation.x=s*0.4;head.add(horn2);
-      const ear=mesh(new THREE.ConeGeometry(0.11,0.34,7),hide2,0.12,0.34,s*0.42);
-      ear.rotation.x=s*0.9;head.add(ear);
+      const eye=mesh(new THREE.SphereGeometry(0.062,18,12),eyeM,-0.30,0.15,s*0.33);
+      eye.scale.set(0.7,1.05,1);head.add(eye);
+      const pupil=mesh(new THREE.SphereGeometry(0.026,10,8),mat(0x140a04,{rough:0.3}),-0.345,0.15,s*0.36);
+      pupil.scale.set(0.5,1.3,0.7);head.add(pupil);
+      const brow=mesh(new THREE.CapsuleGeometry(0.045,0.20,6,12),hide,-0.28,0.28,s*0.32);
+      brow.rotation.z=1.15;brow.rotation.y=s*0.35;head.add(brow);
+      // 彎曲分節角（3 節鏈，弧度遞增）
+      let hornParent=grp(0.16,0.36,s*0.26);head.add(hornParent);
+      hornParent.rotation.x=s*0.30;
+      [[0.075,0.34,-0.95],[0.055,0.30,-0.45],[0.034,0.24,-0.10]].forEach(([r,len,rz],i)=>{
+        const seg=grp(0,i?0.30:0,0);seg.rotation.z=rz;hornParent.add(seg);
+        const cone=mesh(new THREE.ConeGeometry(r,len,14),bone,0,len/2,0);
+        seg.add(cone);hornParent=seg;
+      });
+      const ear=mesh(new THREE.ConeGeometry(0.10,0.34,14),hide2,0.10,0.36,s*0.40);
+      ear.rotation.x=s*0.85;ear.scale.z=0.55;head.add(ear);
     });
-    for(let i=0;i<9;i++){ // 鬃毛尖刺
-      const a=(i/8-0.5)*2.0;
-      const mane=mesh(new THREE.ConeGeometry(0.09,0.44,6),hide2,
-        0.38+Math.cos(a)*0.12,Math.sin(a)*0.48,Math.cos(a*0.7)*0.30);
-      mane.rotation.z=-1.15;mane.rotation.x=Math.sin(a)*0.7;head.add(mane);
+    // 鬃毛分層髮片（兩圈，元素色光澤）
+    for(let ring=0;ring<2;ring++){
+      const n=ring?7:9;
+      for(let i=0;i<n;i++){
+        const a=(i/(n-1)-0.5)*2.1;
+        const mane=strand(0.46-ring*0.10,0.075-ring*0.015,ring?hide2:maneM);
+        mane.position.set(0.34+ring*0.10,Math.sin(a)*0.44,Math.cos(a*0.75)*0.34);
+        mane.rotation.z=1.62-Math.sin(a)*0.25;
+        mane.rotation.x=Math.sin(a)*0.55;
+        head.add(mane);
+      }
     }
     // 妖王冠（boss 才顯示）
-    const crown=grp(0,0.52,0);crown.visible=false;head.add(crown);
-    const crownBand=mesh(new THREE.CylinderGeometry(0.34,0.38,0.16,14,1,true),
-      mat(0xe8c476,{metal:0.8,rough:0.3,emissive:0x8a5f14,ei:0.4,double:true}),0,0,0);
+    const crown=grp(0,0.50,0);crown.visible=false;head.add(crown);
+    const crownBand=mesh(new THREE.CylinderGeometry(0.33,0.37,0.15,26,1,true),
+      mat(0xe8c476,{metal:0.8,rough:0.28,emissive:0x8a5f14,ei:0.4,double:true}),0,0,0);
     crown.add(crownBand);
     for(let i=0;i<7;i++){
       const a=i/7*Math.PI*2;
-      const spike=mesh(new THREE.ConeGeometry(0.06,0.30,6),
-        mat(0xe8c476,{metal:0.8,rough:0.3}),Math.cos(a)*0.35,0.20,Math.sin(a)*0.35);
+      const spike=mesh(new THREE.ConeGeometry(0.055,0.30,12),
+        mat(0xe8c476,{metal:0.8,rough:0.28}),Math.cos(a)*0.34,0.20,Math.sin(a)*0.34);
       crown.add(spike);
       const gem=mesh(new THREE.OctahedronGeometry(0.055),crystal,
-        Math.cos(a)*0.38,0,Math.sin(a)*0.38);
+        Math.cos(a)*0.37,0,Math.sin(a)*0.37);
       crown.add(gem);
     }
-    // 翅膀（骨架 + 膜面，撲翼動畫）
+    // 翅膀（骨架 + 漸層膜面 vertex colors，撲翼動畫）
+    const wingGeos=[];
     function buildWing(side){
-      const pivot=grp(0.05,0.52,side*0.38);body.add(pivot);
-      const pts=[[0,0,0],[0.55,0.55,side*0.75],[1.25,0.72,side*1.35],
-        [1.55,0.15,side*1.15],[1.15,-0.28,side*0.72],[0.45,-0.30,side*0.30]];
-      const pos=[];
+      const pivot=grp(0.05,0.50,side*0.36);body.add(pivot);
+      const pts=[[0,0,0],[0.55,0.58,side*0.78],[1.28,0.76,side*1.38],
+        [1.58,0.16,side*1.18],[1.18,-0.30,side*0.74],[0.45,-0.32,side*0.30]];
+      const factors=[0,0.45,0.95,0.85,0.6,0.35];
+      const pos=[],col=[],fac=[];
       for(let i=1;i<pts.length-1;i++){
-        pos.push(...pts[0],...pts[i],...pts[i+1]);
+        [0,i,i+1].forEach(k=>{pos.push(...pts[k]);col.push(1,1,1);fac.push(factors[k])});
       }
       const geo=new THREE.BufferGeometry();
       geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
-      geo.computeVertexNormals();
+      geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
+      geo.userData.factors=fac;geo.computeVertexNormals();
+      wingGeos.push(geo);
       const membrane=new THREE.Mesh(geo,wingM);membrane.castShadow=true;
       pivot.add(membrane);
-      [[0.55,0.55,side*0.75],[1.25,0.72,side*1.35],[1.15,-0.28,side*0.72]].forEach(p=>{
-        pivot.add(tubeBetween({x:0,y:0,z:0},{x:p[0],y:p[1],z:p[2]},0.035,hide2));
+      [[0.55,0.58,side*0.78],[1.28,0.76,side*1.38],[1.18,-0.30,side*0.74]].forEach(p=>{
+        pivot.add(tubeBetween({x:0,y:0,z:0},{x:p[0],y:p[1],z:p[2]},0.032,hide2));
       });
-      const claw=mesh(new THREE.ConeGeometry(0.05,0.22,6),bone,0.55,0.62,side*0.78);
+      const claw=mesh(new THREE.ConeGeometry(0.045,0.22,10),bone,0.55,0.66,side*0.80);
       claw.rotation.z=-0.7;pivot.add(claw);
       return pivot;
     }
     const wingR=buildWing(1),wingL=buildWing(-1);
-    // 四肢（肩/髖 -> 上段 -> 下段 -> 爪）
+    // 四肢（capsule 上下段 + 爪）
     function buildLeg(x,z){
-      const pivot=grp(x,-0.48,z);body.add(pivot);
-      const upper=mesh(new THREE.CylinderGeometry(0.16,0.12,0.55,10),hide,0,-0.26,0);
+      const pivot=grp(x,-0.46,z);body.add(pivot);
+      const upper=mesh(new THREE.CapsuleGeometry(0.14,0.34,6,18),hide,0,-0.24,0);
       pivot.add(upper);
-      const lower=grp(0,-0.52,0);pivot.add(lower);
-      const shin=mesh(new THREE.CylinderGeometry(0.10,0.08,0.48,9),hide2,0.05,-0.22,0);
-      shin.rotation.z=0.18;lower.add(shin);
-      const paw=mesh(new THREE.BoxGeometry(0.30,0.11,0.24),hide,-0.02,-0.48,0);
-      lower.add(paw);
+      const lower=grp(0,-0.50,0);pivot.add(lower);
+      const shin=mesh(new THREE.CapsuleGeometry(0.09,0.32,6,16),hide2,0.04,-0.20,0);
+      shin.rotation.z=0.16;lower.add(shin);
+      const paw=mesh(new THREE.SphereGeometry(0.14,18,12),hide,-0.03,-0.46,0);
+      paw.scale.set(1.25,0.55,0.95);lower.add(paw);
       [-0.08,0,0.08].forEach(dz=>{
-        const claw=mesh(new THREE.ConeGeometry(0.035,0.20,6),bone,-0.24,-0.50,dz);
+        const claw=mesh(new THREE.ConeGeometry(0.032,0.20,10),bone,-0.24,-0.48,dz);
         claw.rotation.z=Math.PI/2.2;lower.add(claw);
       });
       return {pivot,lower};
     }
-    const legs=[buildLeg(-0.62,0.40),buildLeg(-0.62,-0.40),
-      buildLeg(0.62,0.40),buildLeg(0.62,-0.40)];
+    const legs=[buildLeg(-0.60,0.38),buildLeg(-0.60,-0.38),
+      buildLeg(0.60,0.38),buildLeg(0.60,-0.38)];
     // 尾巴鏈（逐節擺動，尾尖水晶）
-    const tailSegs=[];let tailParent=grp(0.95,0.18,0);body.add(tailParent);
+    const tailSegs=[];let tailParent=grp(0.92,0.16,0);body.add(tailParent);
     for(let i=0;i<5;i++){
-      const seg=grp(i?0.34:0,i?0.05:0,0);tailParent.add(seg);
-      const m=mesh(new THREE.SphereGeometry(0.20-i*0.028,10,8),i%2?hide2:hide,0.16,0,0);
-      m.scale.set(1.35,0.85,0.85);seg.add(m);
-      const spike=mesh(new THREE.ConeGeometry(0.06,0.24,6),bone,0.16,0.20-i*0.02,0);
-      spike.rotation.z=-0.4;seg.add(spike);
+      const seg=grp(i?0.33:0,i?0.05:0,0);tailParent.add(seg);
+      const m=mesh(new THREE.CapsuleGeometry(0.17-i*0.024,0.16,6,16),i%2?hide2:hide,0.15,0,0);
+      m.rotation.z=Math.PI/2;seg.add(m);
+      const spike=mesh(new THREE.ConeGeometry(0.055,0.24,12),bone,0.15,0.18-i*0.02,0);
+      spike.rotation.z=-0.4;spike.scale.z=0.6;seg.add(spike);
       tailSegs.push(seg);tailParent=seg;
     }
-    const tailTip=mesh(new THREE.OctahedronGeometry(0.17),crystal,0.48,0.10,0);
+    const tailTip=mesh(new THREE.OctahedronGeometry(0.17),crystal,0.46,0.10,0);
     tailTip.scale.y=1.6;tailParent.add(tailTip);
-    const aura=mesh(new THREE.TorusGeometry(1.25,0.03,8,44),
+    const aura=mesh(new THREE.TorusGeometry(1.22,0.028,10,52),
       mat(0x57b8ff,{emissive:0x57b8ff,ei:1.2,transparent:true,opacity:0.55}),0,0.05,0);
-    aura.rotation.x=Math.PI/2.2;root.add(aura);
-    const actor={root,body,head,jaw,wingR,wingL,legs,tailSegs,crown,aura,
-      parts:{hide,hide2,crystal,eyeM,wingM},
+    aura.rotation.x=Math.PI/2.2;aura.castShadow=false;root.add(aura);
+    const actor={root,body,head,jaw,wingR,wingL,wingGeos,legs,tailSegs,crown,aura,
+      parts:{hide,hide2,crystal,eyeM,wingM,maneM},
       x:6.5,dead:0,lunge:0,flash:0,flashHex:0xff3b30,flashI:1.0,
       boss:false,element:"sword",key:"",phase:Math.random()*6.28,base:{x:2.2,y:0.75,z:0}};
     actor.mats=collectMats(root);
@@ -1131,11 +1410,24 @@ const BattleFX=(()=>{
     actor.aura.material.emissive.setHex(hex);
     actor.aura.material.userData.baseEmissive=hex;
     actor.crown.visible=!!boss;
-    const hides={sword:[0x3a4a6e,0x54688e],fire:[0x6e3428,0x8e4a34],thunder:[0x4a3a5e,0x6a4a72]};
+    // 明亮不濁的元素配色
+    const hides={sword:[0x4a6ea8,0x7aa2cc],fire:[0xa84a30,0xd97a4a],thunder:[0x6a4a9e,0x9a72cc]};
     const h=hides[element]||hides.thunder;
     actor.parts.hide.color.setHex(h[0]);actor.parts.hide2.color.setHex(h[1]);
-    actor.parts.wingM.color.setHex(h[0]);
+    actor.parts.maneM.color.setHex(h[0]);
+    if(actor.parts.maneM.sheenColor)actor.parts.maneM.sheenColor.setHex(hex);
+    // 翼膜漸層：根部體色 -> 翼尖元素亮色
+    const rootC=new THREE.Color(h[0]),tipC=new THREE.Color(hex);
+    (actor.wingGeos||[]).forEach(geo=>{
+      const attr=geo.attributes.color;
+      geo.userData.factors.forEach((t,i)=>{
+        const c=rootC.clone().lerp(tipC,t);
+        attr.setXYZ(i,c.r,c.g,c.b);
+      });
+      attr.needsUpdate=true;
+    });
   }
+
   function buildChest3D(){
     const g=grp(0.3,-0.72,0.7);g.visible=false;
     const wood=mat(0x7a4a16,{rough:0.8}),wood2=mat(0xa86a1e,{rough:0.75});
@@ -1157,12 +1449,12 @@ const BattleFX=(()=>{
   /* ---------- 場景：天空漸層/遠山宗門/雲海/靈氣粒子/光影 ---------- */
   function buildEnvironment(sc){
     const S=sc.threeScene;
-    S.fog=new THREE.Fog(0x16324a,14,34);
+    S.fog=new THREE.Fog(0xa8cfe0,16,40);
     // 天空穹頂（頂點色漸層）
-    const skyGeo=new THREE.SphereGeometry(38,20,14);
+    const skyGeo=new THREE.SphereGeometry(38,32,20);
     const posA=skyGeo.attributes.position,colors=[];
-    const top=new THREE.Color(0x1a4a72),mid=new THREE.Color(0x3a7ca8),
-      low=new THREE.Color(0xd8b98a),bot=new THREE.Color(0x0c2438);
+    const top=new THREE.Color(0x2e6ea8),mid=new THREE.Color(0x7fbde4),
+      low=new THREE.Color(0xffe0ae),bot=new THREE.Color(0x6fa8c4);
     for(let i=0;i<posA.count;i++){
       const y=posA.getY(i)/38;
       const c=y>0.25?mid.clone().lerp(top,(y-0.25)/0.75)
@@ -1175,10 +1467,10 @@ const BattleFX=(()=>{
       vertexColors:true,side:THREE.BackSide,fog:false}));
     S.add(sky);
     // 遠山剪影 + 宗門浮島寶塔
-    const mountM=mat(0x1c3d56,{rough:1,flat:true});
-    const mountM2=mat(0x27506e,{rough:1,flat:true});
-    const sectM=mat(0x142e44,{rough:1});
-    const roofM=mat(0x0e2236,{rough:1});
+    const mountM=mat(0x4a7a9e,{rough:1,flat:true});
+    const mountM2=mat(0x5f92b4,{rough:1,flat:true});
+    const sectM=mat(0x2c5878,{rough:1});
+    const roofM=mat(0x1e4462,{rough:1,flat:true});
     const winM=mat(0xffd94f,{emissive:0xffb84f,ei:1.6});
     [[-11,-1.5,-13,5.5],[9,-2,-14,6.5],[0,-3,-16,8],[-5,-2.6,-15,4.5],[14,-1,-11,4]]
     .forEach((m,i)=>{
@@ -1210,15 +1502,15 @@ const BattleFX=(()=>{
     sc.pagodas=[pagoda(-7.6,1.7,-9,1.15),pagoda(8.2,2.3,-10,0.9),pagoda(4.8,-0.4,-12,0.7)];
     // 雲海多層（扁球雲團，不同深度速度捲動）
     sc.clouds=[];
-    const cloudMats=[0xeaf4f8,0xd4e6ee,0xbcd4e2].map(c=>
-      mat(c,{rough:1,transparent:true,opacity:0.82}));
+    const cloudMats=[0xffffff,0xf2f8fc,0xdcecf4].map(c=>
+      mat(c,{rough:1,transparent:true,opacity:0.88}));
     for(let layer=0;layer<3;layer++){
       for(let i=0;i<7;i++){
         const g=grp(-13+i*4.1+Math.random()*1.4,
           -1.55-layer*0.42+Math.random()*0.3,-2.5-layer*2.6);
         const n=2+Math.floor(Math.random()*2);
         for(let k=0;k<n;k++){
-          const puff=mesh(new THREE.SphereGeometry(0.75+Math.random()*0.65,9,7),
+          const puff=mesh(new THREE.SphereGeometry(0.75+Math.random()*0.65,16,11),
             cloudMats[layer],k*0.85-n*0.4,Math.random()*0.22,Math.random()*0.5-0.25);
           puff.scale.y=0.42;puff.castShadow=false;puff.receiveShadow=true;g.add(puff);
         }
@@ -1229,7 +1521,7 @@ const BattleFX=(()=>{
     // 高空薄雲
     for(let i=0;i<6;i++){
       const g=grp(-12+i*4.6,3.6+Math.random()*1.4,-7-Math.random()*3);
-      const puff=mesh(new THREE.SphereGeometry(1.5,9,7),
+      const puff=mesh(new THREE.SphereGeometry(1.5,16,11),
         mat(0xeaf4f8,{rough:1,transparent:true,opacity:0.35}),0,0,0);
       puff.scale.set(1.6,0.30,0.8);puff.castShadow=false;g.add(puff);
       g.userData={speed:0.12,layer:3};S.add(g);sc.clouds.push(g);
@@ -1240,16 +1532,18 @@ const BattleFX=(()=>{
     shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.y=-1.28;
     shadowPlane.receiveShadow=true;S.add(shadowPlane);
     // 光影：半球光 + 方向光（陰影）+ 靈氣點光
-    const hemi=new THREE.HemisphereLight(0xbfe3f2,0x2a3d52,0.95);S.add(hemi);
-    const sun=new THREE.DirectionalLight(0xfff0d0,1.85);
+    const hemi=new THREE.HemisphereLight(0xeaf6ff,0x8fb8c8,1.15);S.add(hemi);
+    const sun=new THREE.DirectionalLight(0xfff2d8,2.0);
     sun.position.set(5,9,6);sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);
     sun.shadow.camera.left=-7;sun.shadow.camera.right=7;
     sun.shadow.camera.top=7;sun.shadow.camera.bottom=-5;
     sun.shadow.camera.far=30;sun.shadow.bias=-0.0008;
     S.add(sun);sc.sun=sun;
-    const rim=new THREE.PointLight(0x4fd8c4,0.9,16);rim.position.set(-4,3,4);S.add(rim);
-    sc.rim=rim;
+    const rim=new THREE.DirectionalLight(0x7fe8ff,1.1); // 青色 rim light（左後）
+    rim.position.set(-6,4,-5);S.add(rim);sc.rim=rim;
+    const fill=new THREE.DirectionalLight(0xffffff,0.45); // 正面柔和 fill，讓臉看得見
+    fill.position.set(-3,2.5,8);S.add(fill);sc.fill=fill;
     // 靈氣粒子（Points 池，含爆發/拖尾/消散）
     const MAXP=420;
     sc.pMax=MAXP;sc.pPos=new Float32Array(MAXP*3);sc.pCol=new Float32Array(MAXP*3);
@@ -1334,7 +1628,7 @@ const BattleFX=(()=>{
       const spots=[[-2.45,0.80,-0.7],[-1.80,-0.30,0.55],[-2.60,-0.65,0.9],[-1.35,1.05,-1.1]];
       const s=spots[i%4],k=aspect<0.85?0.72:aspect<1.25?0.88:1;
       a.base.x=s[0]*k;a.base.y=s[1];a.base.z=s[2];
-      a.root.scale.set(0.92,0.92,0.92);
+      a.root.scale.set(0.88,0.88,0.88);
     });
   }
   function initScene(sc){
@@ -1346,13 +1640,18 @@ const BattleFX=(()=>{
     sc.renderer.shadowMap.enabled=quality<2;
     sc.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     if(THREE.SRGBColorSpace!==undefined)sc.renderer.outputColorSpace=THREE.SRGBColorSpace;
-    else if(THREE.sRGBEncoding!==undefined)sc.renderer.outputEncoding=THREE.sRGBEncoding;
+    else if(THREE.sRGBEncoding!==undefined)sc.renderer.outputEncoding=THREE.SRGBEncoding;
+    if(THREE.ACESFilmicToneMapping!==undefined){
+      sc.renderer.toneMapping=THREE.ACESFilmicToneMapping;
+      sc.renderer.toneMappingExposure=1.12;
+    }
     sc.threeScene=new THREE.Scene();
     sc.camera=new THREE.PerspectiveCamera(42,1.2,0.1,90);
     sc.camera.position.set(0,1.55,10);
     buildEnvironment(sc);
     sc.hero=buildHero3D(sc.heroStyle);
-    sc.hero.root.rotation.y=0.52;
+    sc.hero.root.rotation.y=0.44; // 臉看得見的角度
+    if(sc.techColor!=null)setTechColor(sc.hero,sc.techColor);
     if(!sc.isTeam)sc.threeScene.add(sc.hero.root);
     else sc.hero.root.visible=false;
     sc.enemy=buildBeast3D();
@@ -1375,7 +1674,7 @@ const BattleFX=(()=>{
     while(sc.allies.length<Math.min(4,sc.allyData.length)){
       const i=sc.allies.length;
       const a=buildHero3D(keys[i%4]);
-      a.root.rotation.y=0.52;sc.threeScene.add(a.root);sc.allies.push(a);
+      a.root.rotation.y=0.44;sc.threeScene.add(a.root);sc.allies.push(a);
     }
     sc.allies.forEach((a,i)=>{
       const d=sc.allyData[i];
@@ -1423,8 +1722,10 @@ const BattleFX=(()=>{
     a.head.rotation.y=Math.sin(t*0.6)*0.10;
     a.head.rotation.z=Math.sin(t*1.3)*0.03;
     a.ribbons.forEach((r,i)=>{
-      r.rotation.x=0.25+Math.sin(t*2.3+i*1.7)*0.16;
-      r.rotation.z=(i?1:-1)*(0.12+Math.sin(t*1.9+i)*0.08);
+      r.rotation.z=(i?1:-1)*(0.20+Math.sin(t*1.9+i)*0.08);
+    });
+    if(a.sway)a.sway.forEach(s=>{ // 頭髮/裙片/披帛/前襟波動
+      s.o.rotation[s.ax]=s.base+Math.sin(t*2.1+s.ph)*(REDUCED?s.amp*0.3:s.amp);
     });
     if(a.anim){
       a.animT+=dt;const p=clamp(a.animT/a.animDur,0,1);
@@ -1458,7 +1759,7 @@ const BattleFX=(()=>{
         a.magic.visible=true;
         a.magic.rotation.y+=dt*5.2;a.magic.rotation.z+=dt*2.4;
         const ms=0.75+e*0.65;a.magic.scale.set(ms,ms,ms);
-        if(Math.random()<0.8)spawnParticles(sc,x,y+1.1,z,sc.skillColor,3,0.9,0.7,-0.8);
+        if(Math.random()<0.8)spawnParticles(sc,x,y+1.35,z,sc.skillColor,3,0.9,0.7,-0.8);
       }else if(a.anim==="hurt"){
         const e=Math.sin(p*Math.PI);
         x-=e*0.42;lean=e*0.30;pitch=-e*0.22;
@@ -1492,13 +1793,13 @@ const BattleFX=(()=>{
     a.orbit.forEach((s,i)=>{
       if(!s.visible)return;
       const ang=t*1.75+i*Math.PI/2;
-      s.position.set(Math.cos(ang)*0.98,1.22+Math.sin(ang*1.3)*0.30,Math.sin(ang)*0.62);
+      s.position.set(Math.cos(ang)*0.98,1.38+Math.sin(ang*1.3)*0.30,Math.sin(ang)*0.62);
       s.rotation.y=-ang;s.rotation.z=0.35+Math.sin(ang)*0.25;
     });
     a.aura.rotation.z+=dt*1.4;
     a.aura.material.opacity=0.5+Math.abs(Math.sin(t*2.4))*0.35;
     applyFlash(a,dt);
-    if(isMain)sc.heroPos={x:x,y:y+1.25,z:z};
+    if(isMain)sc.heroPos={x:x,y:y+1.40,z:z};
   }
   function updateEnemy(sc,dt){
     const e=sc.enemy;if(!e)return;
@@ -1647,8 +1948,8 @@ const BattleFX=(()=>{
       sc.warningRing.rotation.z+=dt*2.2;
     }
     sc.skillFx=Math.max(0,sc.skillFx-dt*1.4);
-    if(sc.rim)sc.rim.intensity=0.75+sc.skillFx*2.2;
-    if(sc.rim)sc.rim.color.setHex(sc.skillFx>0.05?sc.skillColor:0x4fd8c4);
+    if(sc.rim)sc.rim.intensity=1.05+sc.skillFx*1.8;
+    if(sc.rim)sc.rim.color.setHex(sc.skillFx>0.05?sc.skillColor:0x7fe8ff);
   }
 
   /* ---------- DOM 投影 / 主迴圈 / fps 自動降級 ---------- */
@@ -1689,7 +1990,7 @@ const BattleFX=(()=>{
     }
     if(sc.isTeam&&sc.camera)sc.allies.forEach(a=>{
       if(!a.nameEl||!a.root.visible)return;
-      const p=project(sc,{x:a.root.position.x,y:a.root.position.y+2.55,z:a.root.position.z});
+      const p=project(sc,{x:a.root.position.x,y:a.root.position.y+2.92,z:a.root.position.z});
       if(p&&!p.behind){
         a.nameEl.style.display="block";
         a.nameEl.style.left=p.x+"px";a.nameEl.style.top=p.y+"px";
@@ -1731,9 +2032,9 @@ const BattleFX=(()=>{
       sc.focusX=lerp(sc.focusX,0,Math.min(1,dt*2.2));
       const shakeAmp=REDUCED?0:sc.shake*0.09;
       const camX=sc.focusX*0.55+(Math.random()-0.5)*shakeAmp;
-      const camY=1.55+Math.sin(sc.t*0.55)*0.07+(Math.random()-0.5)*shakeAmp;
+      const camY=1.68+Math.sin(sc.t*0.55)*0.07+(Math.random()-0.5)*shakeAmp;
       sc.camera.position.set(camX,camY,sc.layout.camZ-sc.zoomPulse*1.5);
-      sc.camera.lookAt(sc.focusX*0.35,1.12,0);
+      sc.camera.lookAt(sc.focusX*0.35,1.28,0);
       sc.renderer.render(sc.threeScene,sc.camera);
     }
     updateDom(sc,dt);
@@ -1771,14 +2072,19 @@ const BattleFX=(()=>{
     spawnParticles(sc,sc.enemy?sc.enemy.base.x:2,1.1,0.3,0xffd94f,54,2.6,1.1,0.9);
   }
 
-  /* ---------- 對外 API（與 v0.4 相同介面，數值仍由伺服器判定） ---------- */
+  /* ---------- 對外 API（v0.6 新增主修功法特效色，數值仍由伺服器判定） ---------- */
   return {
     start,
-    setHeroStyle(cls,school){
+    setHeroStyle(cls,school,techColor){
       stage.heroStyle=PALETTES[cls]?cls:"sword";
       if(stage.hero)recolorHero(stage.hero,stage.heroStyle);
-      if(school&&ELEM_HEX[school])stage.skillColor=ELEM_HEX[school];
+      const hex=typeof techColor==="string"?parseInt(techColor.replace("#",""),16):techColor;
+      if(hex!=null&&!isNaN(hex)){ // 主修功法特效色（劍陣/光環/披帛/飛劍）
+        stage.techColor=hex;stage.skillColor=hex;
+        if(stage.hero)setTechColor(stage.hero,hex);
+      }else if(school&&ELEM_HEX[school])stage.skillColor=ELEM_HEX[school];
     },
+    _debug:{buildHero3D,buildBeast3D,PALETTES,stage,team,setTechColor},
     setEnemy(enemy,stageNo,bannerText){
       if(!enemy)return;start();ensureOverlay(stage);
       const key=(stageNo||"")+"-"+enemy.name;
@@ -1803,14 +2109,15 @@ const BattleFX=(()=>{
     },
     playerHit(m){
       start();
-      const hex=ELEM_HEX[m.element]||0x57b8ff;
-      const color=ELEM_COLOR[m.element]||"#57b8ff";
+      const hex=m.techColor?parseInt(String(m.techColor).replace("#",""),16)
+        :(ELEM_HEX[m.element]||0x57b8ff);
+      const color=m.techColor||ELEM_COLOR[m.element]||"#57b8ff";
       stage.combo++;stage.comboT=4;stage.skillColor=hex;
       const enemyPos=stage.enemyPos||{x:stage.layout.enemyX,y:1.1,z:0};
       if(m.skill){
         if(stage.hero)startAnim(stage.hero,"cast",1.0);
         stage.skillFx=1;
-        floater(stage,{x:0,y:2.9,z:0},m.skill,"#ffd94f",27,0.5,0.18);
+        floater(stage,{x:0,y:3.15,z:0},m.techSkill||m.skill,"#ffd94f",27,0.5,0.18);
         for(let i=0;i<(m.crit?13:9);i++){
           setTimeout(()=>spawnProjectile(stage,
             {x:enemyPos.x-1.6+Math.random()*3.2,y:4.3+Math.random()*0.8,z:0.2},
@@ -1860,7 +2167,7 @@ const BattleFX=(()=>{
       spawnLightning(stage,{x:heroPos.x,y:heroPos.y-1.1,z:0},
         success?0xffd94f:0xbfe0ff);
       stage.shake=Math.max(stage.shake,0.85);stage.zoomPulse=0.8;
-      floater(stage,{x:heroPos.x,y:3.15,z:0},
+      floater(stage,{x:heroPos.x,y:3.4,z:0},
         success?"渡劫成功":"渡劫受挫",success?"#ffd94f":"#ff8a8a",30,0.3,0.16);
     },
     teamSet(members,enemy,wave,bannerText){
@@ -2050,6 +2357,82 @@ function renderCaveMount(){
   const mb=$("#mountBtn");if(mb)mb.onclick=()=>act("mount_feed");
 }
 
+/* ================= 功法（v0.6：圖鑑/碎片/合成/主修輔修/升級，數值以伺服器為準） ================= */
+function techBonusText(b){
+  return "攻擊 +"+fmt(b.atk)+"・氣血 +"+fmt(b.hp)+"・暴擊 +"+b.crit+"%・修煉速度 +"+b.cult+"%";
+}
+function renderTech(){
+  const box=$("#techBox");if(!box||!you)return;
+  const T=you.techniques;
+  if(!T||!T.list){box.innerHTML='<div class="card"><div class="empty">功法資料載入中…</div></div>';return}
+  const main=T.list.find(t=>t.role==="main");
+  const subs=T.list.filter(t=>t.role==="sub");
+  const order={sword:0,fire:1,thunder:2};
+  const list=[...T.list].sort((a,b)=>b.tierIdx-a.tierIdx||order[a.school]-order[b.school]);
+  let html='<div class="card"><h3 class="serif">功法</h3>'+
+    (main?'<div class="row"><div class="grow"><b style="font-size:19px;letter-spacing:.12em;color:'+esc(main.color)+'">'+
+      esc(main.name)+'</b> <span class="chip">'+esc(main.tier)+'・主修</span>'+
+      '<div class="mut">主修神通「'+esc(main.skillName)+'」・'+esc(ELEM[main.school].label)+
+      '（克'+ELEM[main.school].beats+'系），特效色隨主修</div></div></div>':"")+
+    '<div class="row" style="margin-top:10px;flex-wrap:wrap">'+
+    '<span class="chip">暴擊率 '+T.critPct+'%</span>'+
+    '<span class="chip">修煉速度 +'+T.cultBonusPct+'%</span>'+
+    '<span class="chip">功法攻擊 +'+fmt(T.bonusAtk)+'</span>'+
+    '<span class="chip">功法氣血 +'+fmt(T.bonusHp)+'</span></div>'+
+    '<div class="mut" style="margin-top:9px">輔修（最多 3 本，60% 加成）：'+
+    (subs.length?subs.map(t=>esc(t.name)).join("、"):"尚未裝備")+'</div>'+
+    '<div class="mut" style="margin-top:6px">碎片全免費取得：闖關掉落、組隊副本、世界妖王、簽到/每日/懸賞、宗門貢獻兌換。集滿合成解鎖，靈石升級一重→九重（同名碎片足夠時消耗並減半）。無付費抽卡、無儲值。</div></div>';
+  html+=list.map(t=>{
+    const el=ELEM[t.school]||ELEM.sword;
+    const effCost=t.upgradeStones==null?null:
+      (t.shards>=t.upgradeShards?t.upgradeStonesWithShards:t.upgradeStones);
+    let btns="";
+    if(!t.learned){
+      btns+='<button class="btn '+(t.canSynthesize?"gold glow":"ghost")+'" data-tech-act="synthesize" data-id="'+
+        esc(t.id)+'" type="button" '+(t.canSynthesize?"":"disabled")+">"+
+        (t.canSynthesize?"合成解鎖":"碎片 "+fmt(t.shards)+"/"+fmt(t.shardsNeed))+"</button>";
+    }else{
+      btns+='<button class="btn '+(t.role==="main"?"gold":"")+'" data-tech-act="main" data-id="'+esc(t.id)+
+        '" type="button" '+(t.role==="main"?"disabled":"")+">"+(t.role==="main"?"主修中":"設為主修")+"</button>";
+      btns+=t.role==="sub"
+        ?'<button class="btn ghost" data-tech-act="none" data-id="'+esc(t.id)+'" type="button">卸下輔修</button>'
+        :'<button class="btn jade" data-tech-act="sub" data-id="'+esc(t.id)+'" type="button" '+
+          (t.role==="main"?"disabled":"")+">加入輔修</button>";
+      btns+=t.level>=9
+        ?'<button class="btn gold" type="button" disabled>九重圓滿</button>'
+        :'<button class="btn" data-tech-act="upgrade" data-id="'+esc(t.id)+'" type="button" '+
+          (you.stones<effCost?"disabled":"")+">升級（靈石 "+fmt(effCost)+
+          (t.shards>=t.upgradeShards?"＋碎片×"+fmt(t.upgradeShards):"")+"）</button>";
+    }
+    if(you.sect)btns+='<button class="btn ghost" data-tech-act="sect_shard" data-id="'+esc(t.id)+
+      '" type="button">宗門兌換碎片（貢獻 '+fmt(10+t.tierIdx*10)+"）</button>";
+    return '<div class="card techCard t'+t.tierIdx+(t.role==="main"?" isMain":"")+'">'+
+      '<div class="techHead">'+icon(el.icon,t.color)+'<span class="tn serif">'+esc(t.name)+"</span>"+
+      '<span class="tierBadge">'+esc(t.tier)+"</span>"+
+      '<span class="elem '+esc(t.school)+'">'+el.label+"</span>"+
+      (t.role==="main"?'<span class="chip" style="color:#ffd94f">主修</span>':
+       t.role==="sub"?'<span class="chip" style="color:#8ff0dd">輔修</span>':"")+
+      '<span class="grow"></span><span class="techLevel">'+
+      (t.learned?"一二三四五六七八九"[t.level-1]+"重":"未習得")+"</span></div>"+
+      '<div class="mut" style="margin-top:7px">'+esc(t.desc)+'・主修神通「'+esc(t.skillName)+'」</div>'+
+      '<div style="margin-top:6px"><b>'+(t.learned?"當前加成":"一重加成")+"：</b>"+techBonusText(t.bonus)+
+      (t.nextBonus?'<div class="mut">下一重：'+techBonusText(t.nextBonus)+"</div>":"")+"</div>"+
+      (t.learned
+        ?'<div class="mut" style="margin-top:7px">同名碎片 ×'+fmt(t.shards)+"（升級可用）</div>"
+        :'<div class="bar shard" style="margin-top:9px"><i style="width:'+pct(t.shards,t.shardsNeed)+'%"></i>'+
+          "<span>碎片 "+fmt(t.shards)+" / "+fmt(t.shardsNeed)+"</span></div>")+
+      '<div class="techBtns">'+btns+"</div></div>";
+  }).join("");
+  box.innerHTML=html;
+  box.querySelectorAll("[data-tech-act]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id,actName=b.dataset.techAct;
+    if(actName==="synthesize")send({type:"tech_synthesize",techId:id});
+    else if(actName==="upgrade")send({type:"tech_upgrade",techId:id});
+    else if(actName==="sect_shard")send({type:"sect_exchange",item:"shard",techId:id});
+    else send({type:"tech_equip",techId:id,role:actName});
+  });
+}
+
 /* ================= 裝備 ================= */
 const SLOT_LABEL={weapon:"武器",armor:"防具",clothes:"防具",accessory:"飾品",ring:"飾品",
   artifact:"法寶",treasure:"法寶",boots:"鞋履",helm:"頭冠",belt:"腰帶",necklace:"項鍊"};
@@ -2121,11 +2504,11 @@ function renderDungeon(){
     :'<button class="btn sm '+(ok?"gold glow":"ghost")+'" id="'+id+'" type="button" '+(ok?"":"disabled")+">領取</button>";
   $("#dungeonBox").innerHTML=
    '<div class="card"><h3 class="serif">每日修行</h3>'+
-   taskRow("每日簽到","登入簽到，領取修煉資源",claimBtn("signBtn",!d.signInClaimed,d.signInClaimed))+
+   taskRow("每日簽到","靈石＋丹藥＋凡階功法碎片 ×2",claimBtn("signBtn",!d.signInClaimed,d.signInClaimed))+
    taskRow("每日擊殺","擊殺妖獸 "+fmt(d.kills)+" / "+fmt(d.killGoal),
      claimBtn("dailyBtn",d.killGoal&&d.kills>=d.killGoal&&!d.claimed,d.claimed),
      '<div class="bar" style="margin-top:6px;height:12px"><i style="width:'+pct(d.kills,d.killGoal)+'%"></i></div>')+
-   taskRow("每日懸賞",d.bountyDone?"懸賞已完成，回來領賞":"完成懸賞目標後可領賞",
+   taskRow("每日懸賞",d.bountyDone?"懸賞已完成，回來領賞（含功法碎片 ×3）":"完成懸賞目標後可領賞（含功法碎片 ×3）",
      claimBtn("bountyBtn",d.bountyDone&&!d.bountyClaimed,d.bountyClaimed))+
    '<div class="mut center" style="margin-top:10px">副本通關次數：'+fmt(you.dungeonClears)+"（組隊頁可挑戰副本）</div></div>"+
    '<div class="card" id="bossCard"><img id="bossImg" data-asset="boss" alt="世界妖王"><div id="bossBody">'+
@@ -2248,11 +2631,13 @@ function renderSect(){
      '<div class="grow"><b style="font-size:18px">'+esc(you.sect.name)+"</b>"+
      '<div class="mut">宗門等級 Lv.'+fmt(you.sect.level)+"・我的貢獻 "+fmt(you.sect.contribution)+"</div></div></div>"+
      '<div class="row" style="margin-top:14px"><button class="btn gold grow" id="donateBtn" type="button">捐獻靈石</button>'+
-     '<button class="btn jade grow" id="exchangeBtn" type="button">貢獻兌換丹藥</button></div>';
+     '<button class="btn jade grow" id="exchangeBtn" type="button">貢獻兌換丹藥</button></div>'+
+      '<button class="btn grow" id="exchangeShardBtn" type="button" style="width:100%;margin-top:9px">貢獻兌換功法碎片（15 貢獻，隨機凡~地階）</button>';
     $("#donateBtn").onclick=()=>act("sect_donate");
     $("#exchangeBtn").onclick=()=>act("sect_exchange");
+    $("#exchangeShardBtn").onclick=()=>send({type:"sect_exchange",item:"shard"});
   }else{
-    box.innerHTML='<div class="mut" style="margin-bottom:10px">尚未加入宗門。加入後可捐獻累積貢獻、兌換丹藥。</div>'+
+    box.innerHTML='<div class="mut" style="margin-bottom:10px">尚未加入宗門。加入後可捐獻累積貢獻、兌換丹藥與功法碎片。</div>'+
      '<div class="row" style="flex-wrap:wrap">'+
      ["雲嵐宗","聽雨閣","玄火門"].map(n=>'<button class="btn sm" data-sect="'+n+'" type="button">加入'+n+"</button>").join("")+"</div>"+
      '<div class="row" style="margin-top:12px"><input id="sectName" class="grow" placeholder="或輸入宗門名稱" maxlength="16">'+
@@ -2288,7 +2673,9 @@ function showTeamResult(m){
      (r.mvp?' <span class="chip" style="color:#ffd94f">MVP</span>':"")+
      '</span><b>'+fmt(r.dmg)+"</b></div>").join("")+"</div>"+
    '<div class="bigReward"><div><span class="mut">靈石</span><b>+'+fmt(rw.stones)+"</b></div>"+
-   '<div><span class="mut">修為</span><b>+'+fmt(rw.cultivation)+"</b></div></div>"+
+   '<div><span class="mut">修為</span><b>+'+fmt(rw.cultivation)+"</b></div>"+
+    ((rw.shards&&rw.shards.length)?'<div><span class="mut">功法碎片</span><b style="font-size:16px">'+
+      esc(rw.shards[0].name)+" ×"+fmt(rw.shards[0].n)+"</b></div>":"")+"</div>"+
    '<button class="btn gold big" id="resultClose" type="button" style="width:100%">收下獎勵</button>';
   $("#resultModal").classList.add("on");
   $("#resultClose").onclick=()=>$("#resultModal").classList.remove("on");
@@ -2330,8 +2717,8 @@ function renderRank(){
 }
 
 /* ================= 導覽 / 紅點 / 離線收益 ================= */
-const NAV=[["cult","修煉","aura"],["equip","裝備","sword"],["dungeon","副本","boss"],
-  ["team","組隊","team"],["rank","排行","trophy"]];
+const NAV=[["cult","修煉","aura"],["tech","功法","scroll"],["equip","裝備","sword"],
+  ["dungeon","副本","boss"],["team","組隊","team"],["rank","排行","trophy"]];
 function renderNav(){
   $("#nav").innerHTML=NAV.map(([k,n,ic])=>
     '<button type="button" class="navbtn'+(curPage===k?" on":"")+'" data-page="'+k+'">'+
@@ -2345,6 +2732,7 @@ function renderDots(){
   const set=(k,on)=>{const el=document.getElementById("dot-"+k);
     if(el)el.classList.toggle("on",!!on&&curPage!==k)};
   set("cult",canBreak()||(you&&you.offline));
+  set("tech",!!(you&&you.techniques&&you.techniques.list.some(t=>t.canSynthesize)));
   set("dungeon",dailyClaimable());
   set("team",team&&!team.started);
   set("equip",false);set("rank",false);
@@ -2368,7 +2756,7 @@ function maybeOffline(){
 function renderAll(){
   if(!you)return;
   renderTop();renderHero();renderBattle();renderCaveMount();
-  renderEquip();renderDungeon();renderTeam();renderRank();renderDots();
+  renderTech();renderEquip();renderDungeon();renderTeam();renderRank();renderDots();
 }
 BattleFX.start();
 renderNav();

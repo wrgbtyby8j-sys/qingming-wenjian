@@ -1,6 +1,31 @@
 # 測試紀錄
 
-## v0.5（2026-12-21，本機完成、尚未推送/部署）
+## v0.6（2026-12-21）
+指令：`npm test`（雙模擬客戶端、暫存資料庫、重啟保存、舊 schema 遷移驗證）
+結果：**71 項全 PASS，耗時約 57 秒**，在 v0.5 基礎上新增/更新：功法圖鑑下發
+（15 本五品階三流派、入門已學主修、暴擊含功法）、set_school 未習得該系功法
+被拒（主修決定流派）、hit 含主修神通名/特效色、闖關掉功法碎片、宗門兌換
+指定碎片集滿、tech_synthesize 碎片不足拒絕與合成一重（假 shards/level 忽略）、
+tech_equip 未習得拒絕/輔修加成 atk 戰力上升/主修切換決定流派與特效色/
+set_school 切回/卸下輔修、tech_upgrade 升二重扣靈石 atk 戰力上升（假數值
+忽略）、組隊結算獎勵含功法碎片、首頁 v0.6 引擎標記與功法頁籤、GM 版本
+0.6.0、重啟後功法保留、舊 v0.5 schema DB（無 techniques 表/main_tech 欄）
+遷移補入門功法主修且舊進度保留；其餘放置/組隊/裝備/宗門/每日/排行榜/
+聊天/離線全過。
+另外：
+- 前端 JS `node --check` 通過（主 script 全段）；server.js/test 同樣通過。
+- 3D 引擎真 Three.js r149 冒煙測試（mock WebGLRenderer/DOM）：人物幾何數值
+  自檢（body 高 2.68、肩寬 0.62、臉高 0.347 約 7.7 頭身、袍/膚/髮
+  flatShading=false、臉/袍 Canvas 貼圖、physical sheen、sway 21 項、
+  主角 163 mesh、妖獸 112 mesh 翼膜 vertex colors）、主場景+組隊場景
+  1,400 次 render、全部戰鬥事件（普通/神通/暴擊/克制/擊殺/妖王/受擊/
+  寶箱/渡劫成功失敗/組隊 hits/AI 名牌/結算）無 runtime error、ACES
+  tone mapping exposure 1.12、主修功法色套用驗證。
+未驗證：環境 Chrome 被 WebGL domain policy 擋、headless 下載逾時，截不了圖，
+未做真機畫面截圖自檢——臉部貼圖對位、髮束/裙片穿模、手機 fps 與發熱需
+部署後開手機確認；Render 休眠資料重置未解（見 README 已知限制）。
+
+## v0.5（2026-12-21）
 指令：`npm test`（雙模擬客戶端、暫存資料庫、重啟保存驗證）
 結果：**58 項全 PASS，耗時約 51 秒**，在 v0.4 基礎上更新/新增：首頁含
 v0.5 真 3D 空戰引擎標記（THREE_3D_ENGINE/buildHero3D/buildBeast3D/

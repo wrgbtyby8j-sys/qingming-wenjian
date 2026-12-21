@@ -1,11 +1,12 @@
 'use strict';
-/** v0.3 雙客戶端 E2E：放置修仙全系統、伺服器權威、組隊副本/AI 補位、離線收益、重啟保存。 */
+/** v0.6 雙客戶端 E2E：放置修仙+功法全系統、伺服器權威、組隊副本/AI 補位、離線收益、重啟保存、舊帳號遷移。 */
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const WebSocket = require('ws');
 const { DatabaseSync } = require('node:sqlite');
+const crypto = require('crypto');
 
 const PORT = 18787;
 const DB = path.join(os.tmpdir(), 'qingming-e2e-' + Date.now() + '.db');
@@ -16,9 +17,9 @@ function check(name, ok, extra = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
   if (ok) passes++; else failures++;
 }
-function startServer() {
+function startServer(port = PORT, dbPath = DB) {
   const p = spawn('node', [path.join(__dirname, '..', 'server.js')],
-    { env: { ...process.env, PORT: String(PORT), DB_PATH: DB }, stdio: ['ignore', 'pipe', 'pipe'] });
+    { env: { ...process.env, PORT: String(port), DB_PATH: dbPath }, stdio: ['ignore', 'pipe', 'pipe'] });
   return new Promise((resolve, reject) => {
     p.stdout.on('data', d => { if (String(d).includes('啟動')) resolve(p); });
     p.stderr.on('data', d => process.stderr.write('[server] ' + d));
@@ -30,9 +31,9 @@ async function api(pathname, body) {
   const r = await fetch(base + pathname, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return { status: r.status, data: await r.json().catch(() => ({})) };
 }
-function connect(token) {
+function connect(token, port = PORT) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
     const inbox = [];
     ws.on('message', raw => inbox.push(JSON.parse(raw)));
     ws.on('open', () => ws.send(JSON.stringify({ type: 'auth', token })));
@@ -84,7 +85,7 @@ async function waitFor(fn, timeoutMs, label) {
       'stones', 'aura', 'cultivation', 'cultivationNeed', 'breakthroughRate', 'pills', 'toxicity', 'toxicityCap',
       'caveLevel', 'caveCost', 'mountUnlocked', 'mountLevel', 'mountFeedCost', 'stage', 'chapter', 'stageName',
       'kills', 'dungeonClears', 'school', 'skills', 'inventory', 'offline', 'daily', 'achievements', 'sect',
-      'autoStage', 'speed', 'teamCode'];
+      'autoStage', 'speed', 'teamCode', 'techniques', 'mainTech', 'critRate', 'cultBonusPct'];
     check('welcome 欄位完整（you/players/leaderboard/worldBoss/team）',
       youFields.every(f => f in you) && B.welcome.online === 2 && B.welcome.players.length === 2
       && !!A.welcome.leaderboard.stage && !!A.welcome.worldBoss.name && A.welcome.team === null);
@@ -92,6 +93,14 @@ async function waitFor(fn, timeoutMs, label) {
       you.realmName === '煉氣一層' && you.pills === 3 && you.caveLevel === 1 && you.stage === 1
       && you.breakthroughRate === 95 && you.skills.length === 6 && you.offline === null && you.sect === null,
       `realm=${you.realmName} pills=${you.pills} stageName=${you.stageName}`);
+    check('功法圖鑑下發：15 本（五品階×三流派）、入門功法已學並主修、暴擊含功法',
+      you.techniques.list.length === 15
+      && new Set(you.techniques.list.map(t => t.tier)).size === 5
+      && new Set(you.techniques.list.map(t => t.school)).size === 3
+      && you.mainTech.id === 'sword_fan' && you.techniques.main === 'sword_fan'
+      && you.techniques.list.find(t => t.id === 'sword_fan').learned
+      && you.school === 'sword' && you.critRate > 15 && you.cultBonusPct > 0,
+      `main=${you.mainTech.name} crit=${you.critRate}% cult=+${you.cultBonusPct}%`);
     const battle0 = A.inbox.find(m => m.type === 'battle');
     check('welcome 後收到 battle（第 1 關敵人/元素/血量）',
       !!battle0 && battle0.stage === 1 && ['sword', 'fire', 'thunder'].includes(battle0.enemy.element)
@@ -144,15 +153,17 @@ async function waitFor(fn, timeoutMs, label) {
       breakthroughOk && self.level === 2 && self.realmName === '煉氣二層',
       `level=${self.level} realm=${self.realmName}`);
 
-    // 三系神通免費切換（切火系克第 1 關劍系敵人）
+    // 流派由主修功法決定：未習得雷/火系功法時 set_school 被拒、流派不變
     send(A, { type: 'set_school', school: 'thunder' });
     await sleep(400);
-    check('set_school 切換雷系', latestSelf(A).school === 'thunder');
-    send(A, { type: 'set_school', school: 'fire' });
+    check('set_school 未習得雷系功法被拒（主修決定流派）',
+      latestSelf(A).school === 'sword'
+      && A.inbox.some(m => m.type === 'notice' && m.text.includes('尚未習得雷系功法')));
+    send(A, { type: 'set_school', school: 'sword' });
     await sleep(400);
     self = latestSelf(A);
-    check('set_school 切換火系且神通清單含冷卻/解鎖狀態',
-      self.school === 'fire' && self.skills.filter(s => s.school === 'fire').every(s => 'cd' in s && 'cdLeft' in s && 'unlocked' in s));
+    check('神通清單含冷卻/解鎖狀態且主修劍系',
+      self.school === 'sword' && self.skills.filter(s => s.school === 'sword').every(s => 'cd' in s && 'cdLeft' in s && 'unlocked' in s));
 
     // 簽到
     const stonesBeforeSign = self.stones, pillsBeforeSign = self.pills;
@@ -215,10 +226,16 @@ async function waitFor(fn, timeoutMs, label) {
     check('自動闖關推進 stage 並掉落裝備（loot 事件）',
       progressed && self.stage >= 5 && self.inventory.length >= 2 && A.inbox.some(m => m.type === 'loot'),
       `stage=${self.stage} kills=${self.kills} items=${self.inventory.length} level=${self.level}`);
-    check('hit 事件含傷害/暴擊/神通/元素，火克劍 counter 生效',
+    check('hit 事件含傷害/暴擊/神通/元素，劍克雷 counter 生效',
       playerHits.length > 0 && playerHits.every(m => m.dmg < 1000 && 'crit' in m && 'skill' in m && 'element' in m)
       && playerHits.some(m => m.counter === true) && playerHits.some(m => m.skill),
       `hits=${playerHits.length} skills=${[...new Set(playerHits.map(m => m.skill).filter(Boolean))].join(',')}`);
+    check('hit 神通含主修功法神通名與特效色（techSkill/techColor）',
+      playerHits.filter(m => m.skill).every(m => m.techSkill && m.techColor)
+      && playerHits.some(m => m.techName),
+      [...new Set(playerHits.map(m => m.techSkill).filter(Boolean))].join(','));
+    check('闖關掉功法碎片（notice 含功法碎片）',
+      A.inbox.some(m => m.type === 'notice' && m.text.includes('功法碎片')));
     check('蒼龍坐騎擊殺達標免費解鎖', self.mountUnlocked === true);
 
     // 掃蕩已通關關卡 + 冷卻防刷
@@ -306,6 +323,75 @@ async function waitFor(fn, timeoutMs, label) {
     check('mount_feed 花靈石升坐騎等級', self.mountLevel === 1 && self.stones === st - feedCost,
       `mountLevel=${self.mountLevel} stones ${st}->${self.stones}`);
 
+    // ---- 功法：宗門兌換碎片 -> 合成 -> 輔修/主修切換 -> 升級（假數值忽略） ----
+    let techGuard = 0;
+    while (techGuard++ < 14) {
+      const t = latestSelf(A).techniques.list.find(x => x.id === 'thunder_fan');
+      if (t.learned || t.canSynthesize) break;
+      if (latestSelf(A).sect.contribution < 10) send(A, { type: 'sect_donate' });
+      else send(A, { type: 'sect_exchange', item: 'shard', techId: 'thunder_fan' });
+      await sleep(420);
+    }
+    self = latestSelf(A);
+    const thunderFan = self.techniques.list.find(x => x.id === 'thunder_fan');
+    check('宗門貢獻兌換指定功法碎片集滿',
+      thunderFan.learned || thunderFan.canSynthesize,
+      `shards=${thunderFan.shards}/${thunderFan.shardsNeed} contribution=${self.sect.contribution}`);
+    send(A, { type: 'tech_synthesize', techId: 'sword_xian', shards: 999, level: 9 });
+    await sleep(450);
+    check('tech_synthesize 碎片不足被拒（假 shards 忽略）',
+      !latestSelf(A).techniques.list.find(x => x.id === 'sword_xian').learned
+      && A.inbox.some(m => m.type === 'notice' && m.text.includes('碎片不足')));
+    send(A, { type: 'tech_synthesize', techId: 'thunder_fan', shards: 999, level: 9 });
+    await sleep(500);
+    self = latestSelf(A);
+    check('tech_synthesize 合成解鎖一重（假 level 忽略）',
+      self.techniques.list.find(x => x.id === 'thunder_fan').level === 1
+      && A.inbox.some(m => m.type === 'technique' && m.action === 'synthesize'));
+    send(A, { type: 'tech_equip', techId: 'sword_xian', role: 'main' });
+    await sleep(450);
+    check('tech_equip 未習得功法被拒、主修不變',
+      latestSelf(A).techniques.main === 'sword_fan');
+    const powerBeforeSub = latestSelf(A).power, atkBeforeSub = latestSelf(A).atk;
+    send(A, { type: 'tech_equip', techId: 'thunder_fan', role: 'sub' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('tech_equip 輔修裝備加成生效（atk/戰力上升）',
+      self.techniques.subs.includes('thunder_fan') && self.power > powerBeforeSub && self.atk >= atkBeforeSub,
+      `power ${powerBeforeSub}->${self.power} atk ${atkBeforeSub}->${self.atk}`);
+    send(A, { type: 'tech_equip', techId: 'thunder_fan', role: 'main' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('tech_equip 主修切換決定流派與特效色',
+      self.techniques.main === 'thunder_fan' && self.school === 'thunder'
+      && self.mainTech.color === '#c084fc' && !self.techniques.subs.includes('thunder_fan'));
+    send(A, { type: 'set_school', school: 'sword' });
+    await sleep(500);
+    self = latestSelf(A);
+    check('set_school 切回已學劍系（主修自動切換）',
+      self.school === 'sword' && self.techniques.main === 'sword_fan');
+    send(A, { type: 'tech_equip', techId: 'thunder_fan', role: 'sub' });
+    await sleep(450);
+    send(A, { type: 'tech_equip', techId: 'thunder_fan', role: 'none' });
+    await sleep(500);
+    check('tech_equip 卸下輔修', !latestSelf(A).techniques.subs.includes('thunder_fan'));
+    // 升級主修：先把 thunder_fan 掛輔修確保戰力比較穩定，再升 sword_fan
+    send(A, { type: 'tech_equip', techId: 'thunder_fan', role: 'sub' });
+    await sleep(450);
+    self = latestSelf(A);
+    const swordFan = self.techniques.list.find(x => x.id === 'sword_fan');
+    const expectCost = swordFan.shards >= swordFan.upgradeShards
+      ? swordFan.upgradeStonesWithShards : swordFan.upgradeStones;
+    const stonesBeforeTechUp = self.stones, powerBeforeTechUp = self.power, atkBeforeTechUp = self.atk;
+    send(A, { type: 'tech_upgrade', techId: 'sword_fan', level: 99, stones: 999999, atk: 999999 });
+    await sleep(550);
+    self = latestSelf(A);
+    check('tech_upgrade 升二重扣靈石、atk/戰力上升（假數值忽略）',
+      self.techniques.list.find(x => x.id === 'sword_fan').level === 2
+      && self.stones === stonesBeforeTechUp - expectCost
+      && self.atk > atkBeforeTechUp && self.power > powerBeforeTechUp,
+      `stones ${stonesBeforeTechUp}->${self.stones} cost=${expectCost} atk ${atkBeforeTechUp}->${self.atk} power ${powerBeforeTechUp}->${self.power}`);
+
     // 世界妖王攻擊排行 + 假傷害忽略
     await sleep(1100); // 確保 state 已更新
     const bossBefore = latestState(A).worldBoss;
@@ -359,12 +445,13 @@ async function waitFor(fn, timeoutMs, label) {
       teamBattles.length >= 3 && teamBattles.some(m => m.wave === 3)
       && teamBattles.every(m => m.enemy && m.members.length >= 2),
       `battles=${teamBattles.length} waves=${[...new Set(teamBattles.map(m => m.wave))].join(',')}`);
-    check('team_battle hits 事件含每位隊員傷害/暴擊/元素（v0.5 3D 動畫同步）',
+    check('team_battle hits 事件含每位隊員傷害/暴擊/元素（3D 動畫同步）',
       teamBattles.every(m => Array.isArray(m.hits) && m.hits.length >= 1
         && m.hits.every(h => h.name && h.dmg > 0 && typeof h.crit === 'boolean' && h.element)),
       teamBattles[0] ? JSON.stringify(teamBattles[0].hits) : 'no battle');
-    check('組隊副本結算：排行/MVP/獎勵/dungeonClears+1',
+    check('組隊副本結算：排行/MVP/獎勵含功法碎片/dungeonClears+1',
       teamDone && !!resultA && resultA.dungeonName === '妖王討伐'
+      && Array.isArray(resultA.rewards.shards) && resultA.rewards.shards.length === 1
       && resultA.ranking.filter(x => x.mvp).length === 1 && resultA.rewards.stones > 0
       && latestSelf(A).dungeonClears === clearsBeforeA + 1
       && latestSelf(B).dungeonClears === clearsBeforeB + 1,
@@ -403,11 +490,13 @@ async function waitFor(fn, timeoutMs, label) {
       `traversal=${trav.status} missing=${missing.status}`);
 
     const homeHtml = await (await fetch(base + '/')).text();
-    check('首頁含 v0.5 真 3D 空戰引擎（Three.js CDN/buildHero3D/buildBeast3D/雙場景）',
+    check('首頁含 v0.6 真 3D 空戰引擎與功法頁籤（Three.js/buildHero3D/page-tech/tech_synthesize）',
       homeHtml.includes('battleCanvas') && homeHtml.includes('teamCanvas')
-      && homeHtml.includes('THREE_3D_ENGINE') && homeHtml.includes('buildHero3D')
+      && homeHtml.includes('v0.6-threejs-procedural-3d') && homeHtml.includes('buildHero3D')
       && homeHtml.includes('buildBeast3D') && homeHtml.includes('three.min.js')
-      && homeHtml.includes('BattleFX') && homeHtml.includes('fxOverlay'),
+      && homeHtml.includes('BattleFX') && homeHtml.includes('fxOverlay')
+      && homeHtml.includes('page-tech') && homeHtml.includes('tech_synthesize')
+      && homeHtml.includes('renderTech') && homeHtml.includes('ACESFilmicToneMapping'),
       `bytes=${homeHtml.length}`);
     check('首頁含 3D 載入失敗降級提示（不白屏、其他系統仍可用）',
       homeHtml.includes('3D 空戰引擎載入失敗') && homeHtml.includes('仍可正常使用')
@@ -447,15 +536,18 @@ async function waitFor(fn, timeoutMs, label) {
 
     // GM stats 版本
     const stats = await (await fetch(base + '/api/stats')).json();
-    check('GM 數據：線上/帳號/角色/版本 0.5.0',
-      stats.online === 2 && stats.accounts === 2 && stats.characters === 2 && stats.version === '0.5.0',
+    check('GM 數據：線上/帳號/角色/版本 0.6.0',
+      stats.online === 2 && stats.accounts === 2 && stats.characters === 2 && stats.version === '0.6.0',
       JSON.stringify({ online: stats.online, version: stats.version }));
 
     // 重啟保存
     self2 = latestSelf(A2);
     const snapshot = { stones: self2.stones, items: self2.inventory.length, level: self2.level,
       stage: self2.stage, clears: self2.dungeonClears, mountLevel: self2.mountLevel,
-      caveLevel: self2.caveLevel, sect: self2.sect?.name, school: self2.school };
+      caveLevel: self2.caveLevel, sect: self2.sect?.name, school: self2.school,
+      mainTech: self2.techniques.main,
+      mainTechLevel: self2.techniques.list.find(t => t.id === self2.techniques.main)?.level,
+      learnedTechs: self2.techniques.list.filter(t => t.learned).length };
     A2.ws.close(); B.ws.close();
     await sleep(400);
     server.kill('SIGTERM'); await sleep(600);
@@ -465,14 +557,59 @@ async function waitFor(fn, timeoutMs, label) {
     check('重啟後帳號可登入', !!relogin.data.token);
     const A3 = await connect(relogin.data.token);
     const you3 = A3.welcome.you;
-    check('重啟後角色/裝備/境界/關卡/副本/坐騎/洞府/宗門保留',
+    check('重啟後角色/裝備/境界/關卡/副本/坐騎/洞府/宗門/功法保留',
       you3.stones === snapshot.stones && you3.inventory.length === snapshot.items
       && you3.level === snapshot.level && you3.stage === snapshot.stage
       && you3.dungeonClears === snapshot.clears && you3.mountLevel === snapshot.mountLevel
       && you3.caveLevel === snapshot.caveLevel && you3.sect?.name === snapshot.sect
-      && you3.school === snapshot.school,
+      && you3.school === snapshot.school && you3.techniques.main === snapshot.mainTech
+      && you3.techniques.list.find(t => t.id === snapshot.mainTech)?.level === snapshot.mainTechLevel
+      && you3.techniques.list.filter(t => t.learned).length === snapshot.learnedTechs,
       JSON.stringify(snapshot));
     A3.ws.close();
+
+    // 舊帳號遷移：v0.5 舊 schema DB（無 techniques 表、無 main_tech 欄）-> 補入門功法主修
+    const OLD_DB = path.join(os.tmpdir(), 'qingming-e2e-old-' + Date.now() + '.db');
+    const oldDb = new DatabaseSync(OLD_DB);
+    oldDb.exec(`CREATE TABLE accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL,
+      pass_hash TEXT NOT NULL, created_at INTEGER NOT NULL);
+      CREATE TABLE characters(id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_id INTEGER UNIQUE NOT NULL, name TEXT UNIQUE NOT NULL, class TEXT NOT NULL,
+      level INTEGER NOT NULL DEFAULT 1, exp INTEGER NOT NULL DEFAULT 0,
+      stones INTEGER NOT NULL DEFAULT 100, kills INTEGER NOT NULL DEFAULT 0,
+      x REAL NOT NULL DEFAULT 600, y REAL NOT NULL DEFAULT 450,
+      school TEXT NOT NULL DEFAULT 'sword', created_at INTEGER NOT NULL);`);
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = salt + ':' + crypto.scryptSync('oldpass1', salt, 64).toString('hex');
+    const oldAcc = oldDb.prepare('INSERT INTO accounts(username,pass_hash,created_at) VALUES(?,?,?)')
+      .run('oldtimer' + suffix, hash, Date.now());
+    oldDb.prepare('INSERT INTO characters(account_id,name,class,level,exp,stones,kills,school,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(oldAcc.lastInsertRowid, '舊版道友' + suffix.slice(-3), 'pill', 7, 350, 500, 20, 'fire', Date.now());
+    oldDb.close();
+    const oldServer = await startServer(PORT + 1, OLD_DB);
+    try {
+      const oldLogin = await fetch(`http://127.0.0.1:${PORT + 1}/api/login`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'oldtimer' + suffix, password: 'oldpass1' }) })
+        .then(r => r.json());
+      const OLD = await connect(oldLogin.token, PORT + 1);
+      send(OLD, { type: 'stage_auto', on: false });
+      await sleep(400);
+      const oldYou = OLD.welcome.you;
+      check('舊帳號遷移：補凡階入門功法已學並主修、流派一致、舊進度保留',
+        oldYou.mainTech.id === 'fire_fan' && oldYou.techniques.main === 'fire_fan'
+        && oldYou.techniques.list.find(t => t.id === 'fire_fan').learned
+        && oldYou.school === 'fire' && oldYou.level === 7 && oldYou.stones === 500
+        && oldYou.techniques.list.length === 15,
+        `main=${oldYou.mainTech.name} level=${oldYou.level} realm=${oldYou.realmName}`);
+      OLD.ws.close();
+    } finally {
+      oldServer.kill('SIGTERM');
+      await sleep(300);
+      for (const suf of ['', '-wal', '-shm', '-journal']) {
+        try { fs.unlinkSync(OLD_DB + suf); } catch {}
+      }
+    }
   } finally {
     server.kill('SIGTERM');
     await sleep(300);
