@@ -33,3 +33,8 @@
 - GM_TOKEN 不要公開分享；`data.db` 不要上傳到公開 repo。
 - 正式長期營運（幾百人同時在線）仍建議 VPS + 網域 + 備份，
   見 README.md 的成本級距。
+
+## v0.2 更新部署
+- 推上 GitHub main 後 Render 自動重新部署；舊帳號資料庫會自動 migration 補新欄位與裝備表。
+- Render 免費方案休眠後資料可能重置的限制仍然存在，未解決。
+- 前端使用 Three.js CDN（cdnjs），玩家裝置需能連外網載入。

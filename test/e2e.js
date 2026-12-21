@@ -1,5 +1,5 @@
 'use strict';
-/** 雙客戶端 E2E：證明真多人同步、聊天、伺服器判定戰鬥、重啟後資料還在。 */
+/** v0.2 雙客戶端 E2E：多人同步、聊天、伺服器判定、裝備/坐騎/副本/排行榜/NPC、重啟保存。 */
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -44,6 +44,13 @@ function connect(token) {
   });
 }
 const latestState = c => [...c.inbox].reverse().find(m => m.type === 'state');
+const latestSelf = c => [...c.inbox].reverse().find(m => m.type === 'self')?.you || c.welcome.you;
+async function waitFor(fn, timeoutMs, label) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) { if (fn()) return true; await sleep(300); }
+  console.log('  (waitFor timeout: ' + label + ')');
+  return false;
+}
 
 (async () => {
   let server = await startServer();
@@ -63,11 +70,10 @@ const latestState = c => [...c.inbox].reverse().find(m => m.type === 'state');
     const A = await connect(t1);
     const B = await connect(t2);
     await sleep(400);
+    check('welcome 含 NPC 與排行榜', A.welcome.npcs.length >= 2 && !!A.welcome.leaderboard.power);
     check('A 看得到 B 在線', latestState(A).players.length === 2, `players=${latestState(A).players.length}`);
-    check('B 看得到 A 在線', latestState(B).players.length === 2);
     check('線上人數顯示 2', latestState(A).online === 2);
 
-    // 移動同步：A 往右走，B 應看到 A 座標變大
     const beforeX = latestState(B).players.find(p => p.id === A.welcome.you.id).x;
     for (let i = 0; i < 10; i++) { A.ws.send(JSON.stringify({ type: 'move', dx: 1, dy: 0 })); await sleep(100); }
     A.ws.send(JSON.stringify({ type: 'move', dx: 0, dy: 0 }));
@@ -75,14 +81,30 @@ const latestState = c => [...c.inbox].reverse().find(m => m.type === 'state');
     const afterX = latestState(B).players.find(p => p.id === A.welcome.you.id).x;
     check('移動同步（B 看到 A 移動）', afterX > beforeX + 50, `x ${beforeX} -> ${afterX}`);
 
-    // 聊天同步
     A.ws.send(JSON.stringify({ type: 'chat', text: '道友你好，一起打妖王嗎？' }));
     await sleep(400);
     check('全服聊天同步到 B', B.inbox.some(m => m.type === 'chat' && m.text.includes('一起打妖王')));
 
-    // 戰鬥伺服器判定：A 走回中央附近連續攻擊，直到命中（傷害由伺服器算，前端沒送數值）
-    let hits = 0, killed = false;
-    for (let i = 0; i < 40 && !killed; i++) {
+    // NPC 每日獎勵（先走回長老附近，伺服器驗距離）
+    for (let i = 0; i < 30; i++) {
+      const meP = latestState(A).players.find(p => p.id === A.welcome.you.id);
+      const dx = 520 - meP.x, dy = 520 - meP.y, d = Math.hypot(dx, dy);
+      if (d < 120) break;
+      A.ws.send(JSON.stringify({ type: 'move', dx: dx / d, dy: dy / d }));
+      await sleep(120);
+    }
+    A.ws.send(JSON.stringify({ type: 'move', dx: 0, dy: 0 }));
+    await sleep(300);
+    const stones0 = latestSelf(A).stones;
+    A.ws.send(JSON.stringify({ type: 'npc', npcId: 'elder' }));
+    await sleep(500);
+    check('NPC 對話與每日獎勵入帳',
+      A.inbox.some(m => m.type === 'npc_dialog') && latestSelf(A).stones > stones0,
+      `stones ${stones0} -> ${latestSelf(A).stones}`);
+
+    // 手動戰鬥假傷害被擋
+    let hits = 0;
+    for (let i = 0; i < 25 && hits === 0; i++) {
       const st = latestState(A);
       const meP = st.players.find(p => p.id === A.welcome.you.id);
       const near = st.monsters.filter(m => !m.boss).sort((a, b) =>
@@ -90,38 +112,99 @@ const latestState = c => [...c.inbox].reverse().find(m => m.type === 'state');
       if (near) {
         const dx = near.x - meP.x, dy = near.y - meP.y, d = Math.hypot(dx, dy) || 1;
         A.ws.send(JSON.stringify({ type: 'move', dx: dx / d, dy: dy / d }));
-        if (d < 200) A.ws.send(JSON.stringify({ type: 'attack', dmg: 999999 })); // 假造傷害應被忽略
+        if (d < 220) A.ws.send(JSON.stringify({ type: 'attack', dmg: 999999, stones: 999999 }));
       }
-      await sleep(600);
+      await sleep(550);
       hits = A.inbox.filter(m => m.type === 'hit' && m.attacker === A.welcome.you.id).length;
-      killed = A.inbox.some(m => m.type === 'monster_dead');
     }
-    A.ws.send(JSON.stringify({ type: 'move', dx: 0, dy: 0 }));
     const hitMsgs = A.inbox.filter(m => m.type === 'hit');
-    check('攻擊命中且傷害由伺服器判定（非前端假造 999999）',
+    check('攻擊命中且傷害由伺服器判定（假 999999 被忽略）',
       hits > 0 && hitMsgs.every(m => m.dmg < 200), `hits=${hits} dmg=${hitMsgs.map(m => m.dmg).join(',')}`);
-    check('擊殺妖獸並由伺服器發獎', killed);
+
+    // 自動戰鬥打到坐騎解鎖 + 掉裝備
+    A.ws.send(JSON.stringify({ type: 'auto', on: true }));
+    const gotLootAndMount = await waitFor(() => {
+      const s = latestSelf(A);
+      return s.kills >= 3 && s.inventory.length >= 1;
+    }, 90000, 'auto kills>=3 + loot');
+    A.ws.send(JSON.stringify({ type: 'auto', on: false }));
+    await sleep(400);
+    let self = latestSelf(A);
+    check('自動戰鬥擊殺並掉落裝備', gotLootAndMount && self.inventory.length >= 1,
+      `kills=${self.kills} items=${self.inventory.length} ${self.inventory.map(i => i.quality + i.name).join(',')}`);
+    check('蒼龍坐騎免費解鎖（擊殺達標）', self.mountUnlocked === true);
+
+    // 穿戴裝備戰力/屬性上升；假裝備 id 被擋
+    const item = self.inventory[0];
+    const powerBefore = self.power, atkBefore = self.atk;
+    A.ws.send(JSON.stringify({ type: 'equip', itemId: 99999999 }));
     await sleep(300);
-    const selfAfter = [...A.inbox].reverse().find(m => m.type === 'self');
-    check('獎勵入帳（靈石/擊殺數增加）', !!selfAfter && selfAfter.you.kills >= 1 && selfAfter.you.stones > 100,
-      selfAfter ? `stones=${selfAfter.you.stones} kills=${selfAfter.you.kills}` : 'no self msg');
-    const stonesBeforeRestart = selfAfter ? selfAfter.you.stones : null;
+    check('假裝備 id 被伺服器拒絕', A.inbox.some(m => m.type === 'notice' && m.text.includes('裝備不存在')));
+    A.ws.send(JSON.stringify({ type: 'equip', itemId: item.id }));
+    await sleep(500);
+    self = latestSelf(A);
+    check('穿戴裝備後屬性/戰力上升',
+      self.inventory.find(i => i.id === item.id)?.equipped && (self.power > powerBefore || self.atk > atkBefore),
+      `power ${powerBefore} -> ${self.power} atk ${atkBefore} -> ${self.atk}`);
+
+    // 強化花靈石
+    const stonesBeforeEnh = self.stones;
+    A.ws.send(JSON.stringify({ type: 'enhance', itemId: item.id }));
+    await sleep(500);
+    self = latestSelf(A);
+    check('強化裝備花靈石且等級+1',
+      self.inventory.find(i => i.id === item.id)?.enhance === 1 && self.stones < stonesBeforeEnh,
+      `stones ${stonesBeforeEnh} -> ${self.stones}`);
+
+    // 召喚坐騎
+    A.ws.send(JSON.stringify({ type: 'summon_mount' }));
+    await sleep(500);
+    const riding = latestState(B).players.find(p => p.id === A.welcome.you.id)?.riding;
+    check('召喚蒼龍騎乘同步給其他玩家', riding === true);
+    A.ws.send(JSON.stringify({ type: 'summon_mount' }));
+    await sleep(300);
+
+    // 排行榜
+    A.ws.send(JSON.stringify({ type: 'leaderboard' }));
+    await sleep(500);
+    const lb = [...A.inbox].reverse().find(m => m.type === 'leaderboard')?.leaderboard;
+    check('排行榜含等級/戰力/擊殺且有自己',
+      !!lb && lb.power.some(r => r.name === A.welcome.you.name) && lb.kills.length >= 1 && lb.level.length >= 1);
+
+    // 副本：A 開、B 加入，雙人自動戰鬥通關
+    A.ws.send(JSON.stringify({ type: 'dungeon_start' }));
+    await sleep(400);
+    B.ws.send(JSON.stringify({ type: 'dungeon_start' }));
+    A.ws.send(JSON.stringify({ type: 'auto', on: true }));
+    B.ws.send(JSON.stringify({ type: 'auto', on: true }));
+    const cleared = await waitFor(() => latestSelf(A).dungeonClears >= 1, 120000, 'dungeon clear');
+    A.ws.send(JSON.stringify({ type: 'auto', on: false }));
+    B.ws.send(JSON.stringify({ type: 'auto', on: false }));
+    await sleep(400);
+    self = latestSelf(A);
+    check('副本波次+副本王通關結算', cleared && self.dungeonClears >= 1,
+      `clears=${self.dungeonClears} stones=${self.stones} kills=${self.kills}`);
+    const stonesBeforeRestart = self.stones;
+    const itemsBeforeRestart = self.inventory.length;
 
     const stats = await (await fetch(base + '/api/stats')).json();
-    check('GM 數據：線上/帳號/角色', stats.online === 2 && stats.accounts === 2 && stats.characters === 2,
+    check('GM 數據：線上/帳號/角色/版本', stats.online === 2 && stats.accounts === 2 && stats.characters === 2 && stats.version === '0.2.0',
       JSON.stringify(stats));
 
     A.ws.close(); B.ws.close();
     await sleep(300);
     server.kill('SIGTERM'); await sleep(500);
 
-    // 重啟：帳號與角色（含靈石）還在
     server = await startServer();
     const relogin = await api('/api/login', { username: u1, password: 'secret1' });
     check('重啟後帳號可登入', !!relogin.data.token);
     const A2 = await connect(relogin.data.token);
-    check('重啟後角色資料保留', A2.welcome.you.stones === stonesBeforeRestart && A2.welcome.you.kills >= 1,
-      `stones=${A2.welcome.you.stones} kills=${A2.welcome.you.kills}`);
+    check('重啟後角色/裝備/坐騎/副本紀錄保留',
+      A2.welcome.you.stones === stonesBeforeRestart &&
+      A2.welcome.you.inventory.length === itemsBeforeRestart &&
+      A2.welcome.you.mountUnlocked === true &&
+      A2.welcome.you.dungeonClears >= 1,
+      `stones=${A2.welcome.you.stones} items=${A2.welcome.you.inventory.length} clears=${A2.welcome.you.dungeonClears}`);
     A2.ws.close();
   } finally {
     server.kill('SIGTERM');

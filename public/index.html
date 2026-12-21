@@ -2,226 +2,1680 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>青冥問劍・公開版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>青冥問劍・公開多人版 v0.2</title>
 <style>
-  *{box-sizing:border-box} body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;background:#0b1420;color:#e8f2ff}
-  #auth{max-width:380px;margin:8vh auto;padding:24px;background:#12233a;border:1px solid #2a4a73;border-radius:16px}
-  #auth h1{margin:0 0 4px;font-size:26px;letter-spacing:2px} #auth p{color:#9db8d6;font-size:14px}
-  input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #2a4a73;background:#0d1c30;color:#e8f2ff;font-size:16px}
-  button{background:#1d5fa8;font-weight:700;cursor:pointer} button:active{background:#2a76c9}
-  .row{display:flex;gap:8px} .err{color:#ff9d9d;min-height:20px;font-size:14px}
-  #game{display:none;position:fixed;inset:0}
-  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-  .label{position:absolute;transform:translate(-50%,-100%);font-size:12px;text-shadow:0 1px 3px #000;white-space:nowrap;text-align:center}
-  .hpbar{width:44px;height:5px;background:#000a;border-radius:3px;margin:2px auto 0}.hpbar i{display:block;height:100%;background:#5be37d;border-radius:3px}
-  .boss .hpbar{width:90px}.boss .hpbar i{background:#ff5b5b}
-  #hud{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font-size:14px;text-shadow:0 1px 3px #000}
-  #chatbox{position:absolute;left:10px;bottom:10px;width:min(340px,62vw)}
-  #chatlog{height:110px;overflow-y:auto;font-size:13px;background:#0006;border-radius:10px;padding:6px 8px;margin-bottom:6px}
-  #chatlog .sys{color:#ffd97f}
-  #chatrow{display:flex;gap:6px} #chatrow input{margin:0;padding:9px} #chatrow button{width:auto;margin:0;padding:9px 14px}
-  #joy{position:absolute;right:96px;bottom:26px;width:104px;height:104px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff33;touch-action:none}
-  #stick{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:#ffffff55}
-  #atk{position:absolute;right:18px;bottom:36px;width:68px;height:68px;border-radius:50%;font-size:15px}
-  #toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:#000a;padding:8px 16px;border-radius:999px;font-size:14px;display:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;background:#0a1626;color:#eaf4ff}
+button{font-family:inherit;cursor:pointer}
+/* ---------- 登入 ---------- */
+#authWrap{position:fixed;inset:0;overflow-y:auto;background:
+radial-gradient(ellipse 90% 55% at 50% -10%,#3d7ea6 0%,transparent 60%),
+radial-gradient(ellipse 70% 45% at 85% 110%,#1d5c4d 0%,transparent 60%),
+linear-gradient(180deg,#0d2138 0%,#0a2e33 55%,#071a24 100%)}
+#auth{max-width:400px;margin:6vh auto 40px;padding:30px 26px 24px;background:rgba(10,28,48,.82);
+border:1px solid rgba(216,178,90,.55);border-radius:20px;box-shadow:0 18px 60px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.05);backdrop-filter:blur(6px)}
+#auth.seal{display:inline-block;background:#b03a2e;color:#fff;font-size:12px;font-weight:700;letter-spacing:2px;
+padding:3px 9px;border-radius:4px;vertical-align:8px;margin-left:8px}
+#auth h1{margin:0;font-size:40px;letter-spacing:8px;color:#f3d98b;text-shadow:0 2px 14px rgba(243,217,139,.35);font-family:"Noto Serif TC","PMingLiU",serif}
+#auth.sub{color:#bcd6f2;font-size:14px;line-height:1.7;margin:10px 0 16px}
+#auth.free{display:inline-block;color:#8ef0b3;border:1px solid rgba(142,240,179,.5);border-radius:999px;padding:2px 10px;font-size:12.5px;margin-bottom:4px}
+#auth input,#auth select{width:100%;padding:13px 14px;margin:6px 0;border-radius:12px;border:1px solid #2c527c;
+background:rgba(6,18,34,.85);color:#eaf4ff;font-size:16px;outline:none}
+#auth input:focus,#auth select:focus{border-color:#d8b25a}
+.row{display:flex;gap:10px;margin-top:8px}
+.row button{flex:1;padding:14px;border-radius:12px;border:1px solid rgba(216,178,90,.6);font-size:16px;font-weight:800;letter-spacing:1px}
+#loginBtn{background:linear-gradient(180deg,#2a76c9,#1a5296);color:#fff}
+#regBtn{background:linear-gradient(180deg,#8a6a24,#6b5016);color:#ffe9b0}
+.row button:active{transform:scale(.98)}
+.err{color:#ff9d9d;min-height:22px;font-size:14px;margin-top:6px}
+#onlineInfo{color:#8fb4d9;font-size:13px;text-align:center;margin:14px 0 0}
+#auth.howto{color:#7d9cc0;font-size:12.5px;line-height:1.8;margin-top:12px;border-top:1px solid rgba(255,255,255,.09);padding-top:10px}
+/* ---------- 遊戲畫面 ---------- */
+#game{display:none;position:fixed;inset:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels,#floats{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.label{position:absolute;transform:translate(-50%,-100%);font-size:12.5px;font-weight:600;white-space:nowrap;text-align:center;
+color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.7);will-change:left,top}
+.label.sub{font-size:11px;color:#cfe6ff;font-weight:500}
+.label.me{color:#ffe28a}
+.label.npc{color:#a9f2c0;pointer-events:auto;cursor:pointer;padding:2px 4px}
+.label.boss{color:#ffb3b3;font-size:14px}
+.hpbar{width:52px;height:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.35);border-radius:3px;margin:2px auto 0;overflow:hidden}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#37c95e,#7df09a);border-radius:3px;transition:width.18s}
+.label.boss.hpbar{width:110px;height:8px}.label.boss.hpbar i{background:linear-gradient(90deg,#d92b2b,#ff7a5c)}
+.label.monster.hpbar i{background:linear-gradient(90deg,#e08a2e,#ffc46b)}
+.floatNum{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:21px;color:#ffd97f;white-space:nowrap;
+text-shadow:0 2px 4px #000,0 0 10px rgba(255,160,40,.8);will-change:left,top,opacity}
+.floatNum.crit{font-size:30px;color:#ffdf4d;text-shadow:0 2px 5px #000,0 0 16px rgba(255,120,0,.95)}
+.floatNum.hurt{color:#ff6b6b;font-size:23px}
+.floatNum.heal{color:#7df09a}
+#hurtVignette{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity.12s;
+background:radial-gradient(ellipse at center,transparent 55%,rgba(200,20,20,.5) 100%)}
+/* ---------- 左上角色 HUD ---------- */
+#hudMe{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;display:flex;gap:10px;align-items:center;
+background:linear-gradient(135deg,rgba(8,24,44,.78),rgba(8,24,44,.5));border:1px solid rgba(216,178,90,.5);
+border-radius:16px;padding:8px 14px 8px 8px;pointer-events:none;max-width:min(320px,58vw);backdrop-filter:blur(4px)}
+#avatar{position:relative;width:56px;height:56px;flex:0 0 56px;border-radius:50%;border:2.5px solid #d8b25a;
+display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;
+background:radial-gradient(circle at 35% 30%,#5db9e8,#1a5296 75%);text-shadow:0 1px 4px #000;box-shadow:0 0 14px rgba(93,185,232,.55)}
+#avatarLv{position:absolute;right:-4px;bottom:-4px;background:#b03a2e;color:#fff;font-size:11px;font-weight:800;
+border-radius:999px;padding:1px 7px;border:1.5px solid #ffd97f}
+#hudMe.info{min-width:0}
+#hudName{font-size:16px;font-weight:800;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hudRealm{font-size:12px;color:#cfe6ff;white-space:nowrap}
+#hudRealm b{color:#ffd97f}
+.bar{width:168px;max-width:38vw;height:11px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.3);border-radius:6px;overflow:hidden;margin-top:4px;position:relative}
+.bar i{display:block;height:100%;transition:width.2s}
+#hpFill{background:linear-gradient(90deg,#d92b2b,#ff8a5c)}
+#expBar{height:7px}#expFill{background:linear-gradient(90deg,#2ea8e0,#8ef0ff)}
+.bar span{position:absolute;inset:0;font-size:9.5px;line-height:11px;text-align:center;color:#fff;text-shadow:0 1px 2px #000;font-weight:700}
+#hudStones{font-size:12px;color:#ffe9b0;margin-top:3px;white-space:nowrap}
+/* ---------- 右上按鈕 ---------- */
+#hudTopRight{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+#onlinePill{background:rgba(8,24,44,.72);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;pointer-events:none}
+#onlinePill i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5be37d;margin-right:5px;box-shadow:0 0 7px #5be37d}
+.topBtns{display:flex;gap:7px}
+.topBtn{width:54px;height:54px;border-radius:15px;border:1px solid rgba(216,178,90,.55);color:#ffeec2;font-size:12px;font-weight:800;
+background:linear-gradient(180deg,rgba(24,52,88,.88),rgba(12,32,58,.88));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}
+.topBtn.ic{font-size:19px;line-height:1}
+.topBtn:active{transform:scale(.94);background:linear-gradient(180deg,#2a76c9,#1a5296)}
+/* ---------- 妖王血條 / 副本狀態 ---------- */
+#bossBar{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(460px,52vw);
+display:none;text-align:center;pointer-events:none}
+#bossName{font-size:15px;font-weight:900;color:#ffb3b3;text-shadow:0 1px 4px #000;letter-spacing:2px}
+#bossHpOuter{height:14px;background:rgba(0,0,0,.65);border:1.5px solid rgba(255,150,150,.7);border-radius:8px;overflow:hidden;margin-top:3px}
+#bossHpFill{height:100%;background:linear-gradient(90deg,#a11212,#ff5b3c);transition:width.2s}
+#dungeonPill{position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;
+background:rgba(60,20,70,.8);border:1px solid #c792ff;border-radius:999px;padding:5px 16px;font-size:13.5px;font-weight:800;color:#ecd9ff;pointer-events:none;white-space:nowrap}
+#toast{position:absolute;top:calc(108px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:88vw;
+background:rgba(6,18,34,.88);border:1px solid rgba(216,178,90,.6);padding:9px 18px;border-radius:999px;font-size:14.5px;font-weight:700;
+display:none;text-align:center;z-index:30;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+/* ---------- 左下聊天 + 搖桿 ---------- */
+#chatbox{position:absolute;left:10px;bottom:calc(158px + env(safe-area-inset-bottom));width:min(310px,56vw);z-index:12}
+#chatlog{height:84px;overflow-y:auto;font-size:13px;line-height:1.55;background:rgba(4,12,24,.55);border-radius:12px;padding:7px 10px;margin-bottom:6px;scrollbar-width:none}
+#chatlog::-webkit-scrollbar{display:none}
+#chatlog.sys{color:#ffd97f}
+#chatlog.who{color:#8fd3ff;font-weight:700}
+#chatrow{display:flex;gap:6px}
+#chatrow input{flex:1;min-width:0;padding:10px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);
+background:rgba(4,12,24,.7);color:#fff;font-size:15px;outline:none}
+#chatrow button{padding:10px 16px;border-radius:999px;border:1px solid rgba(216,178,90,.6);background:rgba(26,82,150,.9);color:#fff;font-weight:800;font-size:14px}
+#joy{position:absolute;left:20px;bottom:calc(22px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;
+background:radial-gradient(circle,rgba(255,255,255,.06),rgba(255,255,255,.13));border:1.5px solid rgba(255,255,255,.35);touch-action:none;z-index:12}
+#joy:before{content:"";position:absolute;inset:18px;border-radius:50%;border:1px dashed rgba(255,255,255,.22)}
+#stick{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;
+background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(160,200,240,.55));border:1.5px solid rgba(255,255,255,.7);
+box-shadow:0 4px 14px rgba(0,0,0,.45)}
+/* ---------- 右下技能鈕 ---------- */
+#skillCluster{position:absolute;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));width:196px;height:196px;z-index:12}
+.skillBtn{position:absolute;border-radius:50%;border:2px solid rgba(216,178,90,.75);color:#fff;font-weight:900;
+display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-shadow:0 1px 3px #000;
+box-shadow:0 6px 20px rgba(0,0,0,.5),inset 0 0 18px rgba(255,255,255,.14)}
+.skillBtn:active{transform:scale(.92)}
+#atkBtn{right:0;bottom:0;width:96px;height:96px;font-size:19px;letter-spacing:2px;
+background:radial-gradient(circle at 35% 28%,#7fd4ff,#1a6fc4 62%,#0f4a8a)}
+#atkBtn.ic{font-size:30px;line-height:1}
+#autoBtn{right:104px;bottom:6px;width:66px;height:66px;font-size:13px;background:radial-gradient(circle at 35% 28%,#9aa7b8,#4c5a6e 70%)}
+#autoBtn.on{background:radial-gradient(circle at 35% 28%,#ffe28a,#d9930d 70%);color:#4a2f00;border-color:#ffe9b0;box-shadow:0 0 22px rgba(255,190,60,.75)}
+#mountBtn{right:8px;bottom:104px;width:66px;height:66px;font-size:13px;background:radial-gradient(circle at 35% 28%,#6fe3d4,#128a7d 70%)}
+#mountBtn.on{background:radial-gradient(circle at 35% 28%,#b8fff2,#0d6e8a 70%);box-shadow:0 0 22px rgba(80,230,220,.8)}
+#talkBtn{right:86px;bottom:82px;width:60px;height:60px;font-size:13px;background:radial-gradient(circle at 35% 28%,#a9f2c0,#2e9e57 72%)}
+#talkBtn.near{box-shadow:0 0 22px rgba(120,255,160,.85);border-color:#d6ffe2}
+.skillBtn.ic{font-size:21px;line-height:1.05}
+/* ---------- 面板 ---------- */
+#panelWrap{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,8,18,.55);z-index:40;padding:14px}
+#panel{width:min(560px,96vw);max-height:min(82vh,760px);display:flex;flex-direction:column;border-radius:20px;overflow:hidden;
+background:linear-gradient(180deg,#132c4c,#0b1e36);border:1.5px solid rgba(216,178,90,.65);box-shadow:0 24px 70px rgba(0,0,0,.65)}
+#panelHead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(216,178,90,.35);
+background:linear-gradient(90deg,rgba(216,178,90,.16),transparent)}
+#panelTitle{font-size:19px;font-weight:900;letter-spacing:3px;color:#f3d98b}
+#panelClose{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-size:17px;font-weight:800}
+#panelBody{overflow-y:auto;padding:14px 16px 18px;font-size:14.5px;line-height:1.65}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border-radius:11px;border:1px solid rgba(216,178,90,.45);background:rgba(255,255,255,.06);color:#cfe6ff;font-weight:800;font-size:14.5px}
+.tabs button.on{background:linear-gradient(180deg,#8a6a24,#6b5016);color:#ffe9b0}
+.rankRow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.05);margin-bottom:7px}
+.rankRow.me{background:rgba(216,178,90,.2);border:1px solid rgba(216,178,90,.55)}
+.rankNo{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;background:#2c527c;color:#fff}
+.rankRow:nth-child(1).rankNo{background:linear-gradient(180deg,#ffe28a,#d9930d);color:#4a2f00}
+.rankRow:nth-child(2).rankNo{background:linear-gradient(180deg,#f2f6fb,#9fb4c9);color:#24384f}
+.rankRow:nth-child(3).rankNo{background:linear-gradient(180deg,#f0b98a,#b06a35);color:#fff}
+.rankMain{flex:1;min-width:0}.rankMain b{font-size:15.5px}
+.rankSub{font-size:12.5px;color:#9db8d6}
+.rankVal{font-weight:900;color:#ffd97f;white-space:nowrap}
+.itemRow{display:flex;gap:12px;align-items:center;padding:11px 12px;border-radius:14px;margin-bottom:9px;
+background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.14)}
+.itemIcon{width:52px;height:52px;flex:0 0 52px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:27px;
+background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.28),rgba(0,0,0,.35));border:1.5px solid rgba(255,255,255,.3)}
+.itemMain{flex:1;min-width:0}
+.itemName{font-weight:900;font-size:15.5px}
+.itemMeta{font-size:12.5px;color:#bcd6f2}
+.eqBadge{display:inline-block;background:#2e9e57;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.itemBtns{display:flex;flex-direction:column;gap:6px}
+.itemBtns button{padding:8px 14px;border-radius:10px;border:1px solid rgba(216,178,90,.55);font-weight:800;font-size:13.5px;color:#ffeec2;background:rgba(26,82,150,.85);white-space:nowrap}
+.itemBtns button.enh{background:rgba(122,84,16,.9)}
+.itemBtns button:disabled{opacity:.4;cursor:default}
+.questRow{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);margin-bottom:10px}
+.questRow b{font-size:15.5px}
+.questRow.desc{font-size:13px;color:#bcd6f2}
+.progOuter{height:13px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);border-radius:7px;overflow:hidden;margin-top:7px;position:relative}
+.progOuter i{display:block;height:100%;background:linear-gradient(90deg,#2ea8e0,#7df09a);transition:width.25s}
+.progOuter span{position:absolute;inset:0;font-size:10.5px;line-height:13px;text-align:center;font-weight:800;text-shadow:0 1px 2px #000}
+.doneTag{color:#7df09a;font-weight:900}
+.bigAction{width:100%;padding:15px;border-radius:14px;border:1.5px solid rgba(216,178,90,.7);font-size:17px;font-weight:900;letter-spacing:2px;
+background:linear-gradient(180deg,#7a3fa0,#4c2170);color:#f3e2ff;margin-top:8px}
+.bigAction:active{transform:scale(.98)}
+.npcHead{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.npcFace{width:62px;height:62px;border-radius:50%;border:2.5px solid #a9f2c0;display:flex;align-items:center;justify-content:center;
+font-size:30px;background:radial-gradient(circle at 35% 30%,#7dd8a8,#1d6e46 78%)}
+.npcText{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 16px;font-size:15.5px;line-height:1.8}
+.emptyNote{color:#9db8d6;text-align:center;padding:26px 10px;line-height:1.8}
+.panelNote{font-size:12.5px;color:#8fb4d9;margin-top:12px;line-height:1.75}
+/* ---------- 3D 載入失敗 ---------- */
+#threeError{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,10,20,.9);z-index:100;padding:20px}
+#threeError.box{max-width:420px;text-align:center;background:#12233a;border:1.5px solid #d8b25a;border-radius:18px;padding:28px 24px;line-height:1.8}
+#threeError h2{margin:0 0 8px;color:#ffd97f;font-size:21px}
+#threeError button{margin-top:16px;padding:13px 30px;border-radius:12px;border:none;background:#1d5fa8;color:#fff;font-size:16px;font-weight:800}
+@media (max-width:640px){
+#hudMe{padding:6px 10px 6px 6px;gap:7px}
+#avatar{width:46px;height:46px;flex-basis:46px;font-size:21px}
+#hudName{font-size:14.5px}
+.bar{width:118px}
+.topBtn{width:47px;height:47px;font-size:11px;border-radius:13px}
+.topBtn.ic{font-size:16px}
+#chatbox{bottom:calc(150px + env(safe-area-inset-bottom));width:54vw}
+#chatlog{height:66px;font-size:12.5px}
+#joy{width:118px;height:118px;left:14px}
+#stick{left:36px;top:36px;width:46px;height:46px}
+#skillCluster{width:182px;height:182px;right:10px}
+#atkBtn{width:90px;height:90px}
+#bossBar{width:44vw;top:calc(86px + env(safe-area-inset-top))}
+#dungeonPill{top:calc(132px + env(safe-area-inset-top))}
+#toast{top:calc(168px + env(safe-area-inset-top));font-size:13.5px}
+}
 </style>
 </head>
 <body>
+
+<div id="authWrap">
 <div id="auth">
-  <h1>青冥問劍</h1>
-  <p>公開版 MVP・真多人宗門廣場<br>完全免費、無儲值、無付費抽卡。免下載，手機電腦都能玩。</p>
-  <input id="username" placeholder="帳號（英數字 3-20 字）" autocomplete="username">
-  <input id="password" type="password" placeholder="密碼（至少 6 字）" autocomplete="current-password">
-  <div id="regFields" style="display:none">
-    <input id="charName" placeholder="角色名（2-10 字）">
-    <select id="cls">
-      <option value="sword">劍修（均衡、攻高）</option>
-      <option value="body">體修（血厚、耐打）</option>
-      <option value="pill">丹修（回復快）</option>
-    </select>
-  </div>
-  <div class="err" id="err"></div>
-  <div class="row">
-    <button id="loginBtn">登入進遊戲</button>
-    <button id="regBtn" style="background:#274b73">註冊新角色</button>
-  </div>
-  <p id="onlineInfo"></p>
+<h1>青冥問劍<span class="seal">公開版</span></h1>
+<p class="sub">真多人修仙宗門・3D 即時戰鬥<br>斬妖王、刷副本、御蒼龍、登排行榜</p>
+<span class="free">完全免費・無儲值・無付費抽卡</span>
+<input id="username" placeholder="帳號（英數字 3-20 字）" autocomplete="username">
+<input id="password" type="password" placeholder="密碼（至少 6 字）" autocomplete="current-password">
+<div id="regFields" style="display:none">
+<input id="charName" placeholder="角色名（2-10 字）">
+<select id="cls">
+<option value="sword">劍修（均衡、攻高）</option>
+<option value="body">體修（血厚、耐打）</option>
+<option value="pill">丹修（回復快）</option>
+</select>
+</div>
+<div class="err" id="err"></div>
+<div class="row">
+<button id="loginBtn">登入進遊戲</button>
+<button id="regBtn">註冊新角色</button>
+</div>
+<p id="onlineInfo"></p>
+<div class="howto">
+手機：左下搖桿移動，右下「劍訣」攻擊，可開自動戰鬥、召喚蒼龍坐騎。<br>
+電腦：WASD / 方向鍵移動，空白鍵攻擊，E 對話、R 坐騎、B 背包、L 排行榜。
+</div>
+</div>
 </div>
 
 <div id="game">
-  <canvas id="gl"></canvas>
-  <div id="labels"></div>
-  <div id="hud"><div id="me"></div><div id="online"></div></div>
-  <div id="toast"></div>
-  <div id="chatbox">
-    <div id="chatlog"></div>
-    <div id="chatrow"><input id="chatInput" placeholder="全服聊天…" maxlength="120"><button id="chatSend">送出</button></div>
-  </div>
-  <div id="joy"><div id="stick"></div></div>
-  <button id="atk">劍訣</button>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="floats"></div>
+<div id="hurtVignette"></div>
+
+<div id="hudMe">
+<div id="avatar"><span id="avatarChar">劍</span><span id="avatarLv">Lv.1</span></div>
+<div class="info">
+<div id="hudName">—</div>
+<div id="hudRealm">—</div>
+<div class="bar"><i id="hpFill" style="width:100%"></i><span id="hpText"></span></div>
+<div class="bar" id="expBar"><i id="expFill" style="width:0%"></i></div>
+<div id="hudStones">◆ 靈石 0</div>
+</div>
 </div>
 
+<div id="hudTopRight">
+<div id="onlinePill"><i></i><span id="onlineText">線上 — 人</span></div>
+<div class="topBtns">
+<button class="topBtn" id="rankBtn"><span class="ic">🏆</span>排行榜</button>
+<button class="topBtn" id="bagBtn"><span class="ic">🎒</span>背包</button>
+<button class="topBtn" id="dungeonBtn"><span class="ic">🌀</span>副本</button>
+<button class="topBtn" id="questBtn"><span class="ic">📜</span>任務</button>
+</div>
+</div>
+
+<div id="bossBar"><div id="bossName"></div><div id="bossHpOuter"><div id="bossHpFill"></div></div></div>
+<div id="dungeonPill"></div>
+<div id="toast"></div>
+
+<div id="chatbox">
+<div id="chatlog"></div>
+<div id="chatrow"><input id="chatInput" placeholder="全服聊天…" maxlength="120"><button id="chatSend">送出</button></div>
+</div>
+
+<div id="joy"><div id="stick"></div></div>
+
+<div id="skillCluster">
+<button class="skillBtn" id="talkBtn"><span class="ic">💬</span>對話</button>
+<button class="skillBtn" id="mountBtn"><span class="ic">🐉</span><span id="mountLabel">坐騎</span></button>
+<button class="skillBtn" id="autoBtn"><span class="ic">⚡</span><span id="autoLabel">自動</span></button>
+<button class="skillBtn" id="atkBtn"><span class="ic">⚔</span>劍訣</button>
+</div>
+
+<div id="panelWrap">
+<div id="panel">
+<div id="panelHead"><div id="panelTitle">面板</div><button id="panelClose">✕</button></div>
+<div id="panelBody"></div>
+</div>
+</div>
+</div>
+
+<div id="threeError">
+<div class="box">
+<h2>3D 引擎載入失敗</h2>
+<div>無法從 CDN 載入 Three.js（3D 畫面函式庫），遊戲暫時無法顯示。<br>請檢查網路連線後重新整理頁面再試一次。</div>
+<button onclick="location.reload()">重新整理</button>
+</div>
+</div>
+<noscript><div style="padding:30px;text-align:center">此遊戲需要啟用 JavaScript 才能遊玩。</div></noscript>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"
+onerror="document.getElementById('threeError').style.display='flex'"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-let mode = 'login';
-fetch('/api/stats').then(r=>r.json()).then(s=>{ $('onlineInfo').textContent = `目前線上 ${s.online} 人・已註冊帳號 ${s.accounts}・角色 ${s.characters}`; }).catch(()=>{});
+const esc = s => String(s == null? '': s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+function angLerp(a,b,t){ let d=(b-a)%(Math.PI*2); if(d>Math.PI)d-=Math.PI*2; if(d<-Math.PI)d+=Math.PI*2; return a+d*t;}
+if (typeof window.THREE === 'undefined') $('threeError').style.display = 'flex';
 
+/* ================= 登入 / 註冊（同舊版協定） ================= */
+let mode = 'login';
+fetch('/api/stats').then(r=>r.json()).then(s=>{
+$('onlineInfo').textContent = `目前線上 ${s.online} 人・已註冊帳號 ${s.accounts}・角色 ${s.characters}`;
+}).catch(()=>{});
 $('regBtn').onclick = () => {
-  if (mode !== 'register') { mode = 'register'; $('regFields').style.display = 'block'; $('regBtn').textContent = '確認註冊'; $('loginBtn').textContent = '已有帳號，改登入'; return; }
-  submit('/api/register', { username:$('username').value.trim(), password:$('password').value, charName:$('charName').value.trim(), class:$('cls').value })
-    .then(() => login());
+if (mode!== 'register') { mode='register'; $('regFields').style.display='block';
+$('regBtn').textContent='確認註冊'; $('loginBtn').textContent='已有帳號，改登入'; return;}
+submit('/api/register', { username:$('username').value.trim(), password:$('password').value,
+charName:$('charName').value.trim(), class:$('cls').value}).then(()=>login()).catch(()=>{});
 };
 $('loginBtn').onclick = () => {
-  if (mode === 'register') { mode = 'login'; $('regFields').style.display = 'none'; $('regBtn').textContent = '註冊新角色'; $('loginBtn').textContent = '登入進遊戲'; return; }
-  login();
+if (mode === 'register') { mode='login'; $('regFields').style.display='none';
+$('regBtn').textContent='註冊新角色'; $('loginBtn').textContent='登入進遊戲'; return;}
+login();
 };
-async function submit(url, body) {
-  const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
-  const d = await r.json().catch(()=>({}));
-  if (!r.ok) { $('err').textContent = d.error || '失敗，請再試一次'; throw new Error(d.error); }
-  return d;
+$('password').addEventListener('keydown', e => { if (e.key==='Enter') (mode==='register'?$('regBtn'):$('loginBtn')).click();});
+async function submit(url, body){
+const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+const d = await r.json().catch(()=>({}));
+if (!r.ok) { $('err').textContent = d.error || '失敗，請再試一次'; throw new Error(d.error||'fail');}
+return d;
 }
-async function login() {
-  try {
-    const d = await submit('/api/login', { username:$('username').value.trim(), password:$('password').value });
-    startGame(d.token);
-  } catch(e) {}
+async function login(){
+try {
+const d = await submit('/api/login', { username:$('username').value.trim(), password:$('password').value});
+startGame(d.token);
+} catch(e){}
 }
 
-// ---------- 遊戲（前端只送輸入、顯示伺服器狀態） ----------
-let ws, me = null, players = [], monsters = [], world = {w:1200,h:900};
-const keys = {}; let joyVec = {x:0,y:0};
-function startGame(token) {
-  $('auth').style.display = 'none'; $('game').style.display = 'block';
-  initGL();
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-  ws.onopen = () => ws.send(JSON.stringify({ type:'auth', token }));
-  ws.onmessage = ev => {
-    const m = JSON.parse(ev.data);
-    if (m.type === 'welcome') { me = m.you; world = m.world; players = m.players; monsters = m.monsters; updateHud(m.online); toast('歡迎來到宗門廣場，靠近妖獸按「劍訣」攻擊'); }
-    else if (m.type === 'state') { players = m.players; monsters = m.monsters; updateHud(m.online); }
-    else if (m.type === 'self') { me = m.you; if (m.leveled) toast('突破成功！現在是 ' + me.realm + ' Lv.' + me.level); updateHud(); }
-    else if (m.type === 'chat') addChat(m);
-    else if (m.type === 'hit') floatText(m.dmg, m.monster);
-    else if (m.type === 'hurt') toast('被妖獸咬了 -' + m.dmg + ' 血');
-    else if (m.type === 'boss_killed') toast('妖王已被斬殺！傷害排行：' + m.ranking.map(r=>r.name+' '+r.dmg).join('、'));
-    else if (m.type === 'respawn') toast('你在廣場南側重生了');
-  };
-  ws.onclose = () => toast('連線中斷，請重新整理頁面再登入');
-  setInterval(sendMove, 100);
-  requestAnimationFrame(draw);
+/* ================= 全域狀態 ================= */
+let ws = null, me = null, world = { w:1200, h:900}, onlineCount = 0;
+let players = [], monsters = [], npcs = [], leaderboardData = null;
+let dungeonState = { active:false, wave:0, remaining:0};
+const S = 0.085; // 世界座標 -> 3D 單位（人物放大、看得清）
+const to3X = x => (x - world.w/2) * S;
+const to3Z = y => (y - world.h/2) * S;
+const keys = {}; let joyVec = { x:0, y:0};
+function wsSend(obj){ if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));}
+
+function startGame(token){
+if (typeof window.THREE === 'undefined') { $('threeError').style.display='flex'; return;}
+$('authWrap').style.display = 'none';
+$('game').style.display = 'block';
+initThree();
+ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://') + location.host + '/ws');
+ws.onopen = () => wsSend({ type:'auth', token});
+ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data);} catch(e){ return;} handleMsg(m);};
+ws.onclose = () => toast('連線中斷，請重新整理頁面再登入');
+setInterval(sendMove, 90);
+requestAnimationFrame(tick);
 }
-function updateHud(online) {
-  if (me) $('me').textContent = `${me.name}・${me.realm} Lv.${me.level}・靈石 ${me.stones}・經驗 ${me.exp}/${me.expNeed}・擊殺 ${me.kills}`;
-  if (online !== undefined) $('online').textContent = `線上 ${online} 人`;
+
+function handleMsg(m){
+switch (m.type) {
+case 'welcome':
+me = m.you; if (m.world) world = m.world;
+players = m.players || []; monsters = m.monsters || []; npcs = m.npcs || [];
+leaderboardData = m.leaderboard || leaderboardData;
+onlineCount = m.online!= null? m.online: onlineCount;
+buildStaticScene(); syncEntities(true); updateHud(); updateBossBar(); updateDungeonPill();
+toast('歡迎來到青冥宗，靠近妖獸按「劍訣」攻擊');
+addChat({ system:true, from:'系統', text:'歡迎來到《青冥問劍》公開版，完全免費無儲值。'});
+break;
+case 'state':
+players = m.players || players; monsters = m.monsters || monsters;
+if (m.online!= null) onlineCount = m.online;
+if (m.dungeon) dungeonState = m.dungeon;
+syncEntities(false); updateHud(); updateBossBar(); updateDungeonPill();
+if (openPanelName === 'dungeon') renderDungeon();
+break;
+case 'self':
+me = m.you; updateHud();
+if (m.leveled) { toast(`🎉 突破成功！現在是 ${me.realm} Lv.${me.level}`);
+const e = playerEnts.get(me.id); if (e) spawnBurst(e.root.position, 0xffd97f, 46, 3.4);}
+if (openPanelName === 'bag') renderBag();
+if (openPanelName === 'quest') renderQuest();
+break;
+case 'chat': addChat(m); break;
+case 'hit': onHit(m); break;
+case 'hurt': onHurt(m); break;
+case 'boss_killed': {
+const rank = (m.ranking||[]).map((r,i)=>`第${i+1} ${r.name}（${r.dmg} 傷害）`).join('、');
+toast('👑 妖王已被斬殺！' + (rank? '傷害排行：' + rank: ''));
+addChat({ system:true, from:'系統', text:'妖王已被斬殺！' + rank});
+break;}
+case 'monster_dead': {
+const e = monsterEnts.get(m.monster!= null? m.monster: m.id);
+if (e) spawnBurst(e.root.position.clone().setY(1.2), 0xc792ff, 30, 2.6);
+break;}
+case 'respawn': toast('你在宗門廣場南側重生了'); break;
+case 'loot': {
+const it = m.item || {};
+toast(`🎁 獲得裝備，到背包穿戴吧`);
+addChat({ system:true, from:'系統', text:`獲得裝備`});
+break;}
+case 'notice': toast(m.text || ''); if (m.text) addChat({ system:true, from:'系統', text:m.text}); break;
+case 'leaderboard':
+leaderboardData = m.leaderboard || m;
+if (openPanelName === 'rank') renderRank();
+break;
+case 'dungeon':
+dungeonState = { active:!!m.active, wave: m.wave || 0, remaining: m.remaining!= null? m.remaining: dungeonState.remaining};
+if (m.text) toast(m.text);
+updateDungeonPill();
+if (openPanelName === 'dungeon') renderDungeon();
+break;
+case 'npc_dialog': openNpcDialog(m); break;
 }
-function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(()=>el.style.display='none', 3500); }
-function addChat(m) {
-  const div = document.createElement('div');
-  if (m.system) div.className = 'sys';
-  div.textContent = m.from + '：' + m.text;
-  const log = $('chatlog'); log.appendChild(div); log.scrollTop = log.scrollHeight;
-  while (log.children.length > 60) log.firstChild.remove();
 }
+
+/* ================= HUD ================= */
+const CLASS_CHAR = { sword:'劍', body:'體', pill:'丹'};
+const CLASS_GRAD = { sword:'radial-gradient(circle at 35% 30%,#5db9e8,#1a5296 75%)',
+body:'radial-gradient(circle at 35% 30%,#f0a35e,#9c4a12 78%)',
+pill:'radial-gradient(circle at 35% 30%,#7dd8a8,#1d6e46 78%)'};
+function updateHud(){
+$('onlineText').textContent = `線上 ${onlineCount} 人`;
+if (!me) return;
+$('avatarChar').textContent = CLASS_CHAR[me.class] || '仙';
+$('avatar').style.background = CLASS_GRAD[me.class] || CLASS_GRAD.sword;
+$('avatarLv').textContent = 'Lv.' + me.level;
+$('hudName').textContent = me.name || '—';
+$('hudRealm').innerHTML = `${esc(me.realm||'')}・Lv.${me.level}・戰力 <b>${Number(me.power||0).toLocaleString()}</b>`;
+const hpPct = me.maxHp? clamp(me.hp/me.maxHp*100, 0, 100): 0;
+$('hpFill').style.width = hpPct + '%';
+$('hpText').textContent = `${Math.max(0,Math.round(me.hp))} / ${me.maxHp}`;
+$('expFill').style.width = (me.expNeed? clamp(me.exp/me.expNeed*100,0,100): 0) + '%';
+$('hudStones').textContent = `◆ 靈石 ${Number(me.stones||0).toLocaleString()}・擊殺 ${me.kills||0}・攻擊 ${me.atk||0}`;
+$('autoBtn').classList.toggle('on',!!me.auto);
+$('autoLabel').textContent = me.auto? '自動中': '自動';
+$('mountBtn').classList.toggle('on',!!me.riding);
+$('mountLabel').textContent = me.riding? '下馬': (me.mountUnlocked? '蒼龍': '坐騎');
+}
+function updateBossBar(){
+const boss = monsters.find(x => x.boss && x.hp > 0);
+$('bossBar').style.display = boss? 'block': 'none';
+if (boss) {
+$('bossName').textContent = `👑 ${boss.name}　${Math.max(0,Math.round(boss.hp))} / ${boss.maxHp}`;
+$('bossHpFill').style.width = clamp(boss.hp/boss.maxHp*100,0,100) + '%';
+}
+}
+function updateDungeonPill(){
+const d = dungeonState;
+$('dungeonPill').style.display = d.active? 'block': 'none';
+if (d.active) $('dungeonPill').textContent = `🌀 副本進行中・第 ${d.wave} 波・剩餘妖獸 ${d.remaining}`;
+}
+let toastTimer = null;
+function toast(t){
+if (!t) return;
+const el = $('toast'); el.textContent = t; el.style.display = 'block';
+clearTimeout(toastTimer); toastTimer = setTimeout(()=> el.style.display='none', 3600);
+}
+function addChat(m){
+const div = document.createElement('div');
+if (m.system) { div.className = 'sys'; div.textContent = '' + (m.text||'');}
+else div.innerHTML = `<span class="who">${esc(m.from||'道友')}：</span>${esc(m.text||'')}`;
+const log = $('chatlog'); log.appendChild(div); log.scrollTop = log.scrollHeight;
+while (log.children.length > 80) log.firstChild.remove();
+}
+
+/* ================= 輸入 ================= */
 $('chatSend').onclick = sendChat;
-$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); e.stopPropagation(); });
-function sendChat() { const v = $('chatInput').value.trim(); if (v && ws) ws.send(JSON.stringify({type:'chat', text:v})); $('chatInput').value=''; }
-$('atk').onclick = () => ws && ws.send(JSON.stringify({type:'attack'}));
-addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === ' ') { e.preventDefault(); ws && ws.send(JSON.stringify({type:'attack'})); } });
-addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-function sendMove() {
-  if (!ws || ws.readyState !== 1) return;
-  let dx = (keys['d']||keys['arrowright']?1:0) - (keys['a']||keys['arrowleft']?1:0) + joyVec.x;
-  let dy = (keys['s']||keys['arrowdown']?1:0) - (keys['w']||keys['arrowup']?1:0) + joyVec.y;
-  ws.send(JSON.stringify({ type:'move', dx, dy }));
+$('chatInput').addEventListener('keydown', e => { if (e.key==='Enter') sendChat(); e.stopPropagation();});
+function sendChat(){
+const v = $('chatInput').value.trim();
+if (v) wsSend({ type:'chat', text:v});
+$('chatInput').value = ''; $('chatInput').blur();
 }
-// 虛擬搖桿
+function doAttack(){
+wsSend({ type:'attack'});
+if (me) { const e = playerEnts.get(me.id); if (e) triggerSwing(e);}
+}
+$('atkBtn').addEventListener('pointerdown', e => { e.preventDefault(); doAttack();});
+$('autoBtn').onclick = () => { wsSend({ type:'auto', on:!(me && me.auto)});};
+$('mountBtn').onclick = () => wsSend({ type:'summon_mount'});
+$('talkBtn').onclick = talkNearestNpc;
+function nearestNpc(){
+const myP = players.find(p => me && p.id === me.id) || me;
+if (!myP ||!npcs.length) return null;
+let best = null, bestD = Infinity;
+for (const n of npcs) { const d = Math.hypot(n.x-myP.x, n.y-myP.y); if (d < bestD) { bestD = d; best = n;}}
+return { npc: best, dist: bestD};
+}
+function talkNearestNpc(){
+const r = nearestNpc();
+if (!r) { toast('附近沒有 NPC'); return;}
+wsSend({ type:'npc', npcId: r.npc.id});
+}
+addEventListener('keydown', e => {
+const tag = (document.activeElement || {}).tagName;
+if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+keys[e.key.toLowerCase()] = true;
+if (e.key === ' ') { e.preventDefault(); if (!e.repeat) doAttack();}
+else if (e.key.toLowerCase() === 'e') talkNearestNpc();
+else if (e.key.toLowerCase() === 'r') wsSend({ type:'summon_mount'});
+else if (e.key.toLowerCase() === 'b') togglePanel('bag');
+else if (e.key.toLowerCase() === 'l') { wsSend({ type:'leaderboard'}); togglePanel('rank');}
+else if (e.key === 'Escape') closePanel();
+});
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+let lastMoveSent = '';
+function sendMove(){
+let dx = (keys['d']||keys['arrowright']?1:0) - (keys['a']||keys['arrowleft']?1:0) + joyVec.x;
+let dy = (keys['s']||keys['arrowdown']?1:0) - (keys['w']||keys['arrowup']?1:0) + joyVec.y;
+const len = Math.hypot(dx,dy); if (len > 1) { dx/=len; dy/=len;}
+const key = dx.toFixed(2) + ',' + dy.toFixed(2);
+if (key === lastMoveSent && dx === 0 && dy === 0) return;
+lastMoveSent = key;
+wsSend({ type:'move', dx, dy});
+}
+/* 虛擬搖桿（大尺寸、手機好推） */
 const joy = $('joy'), stick = $('stick'); let joyId = null;
-joy.addEventListener('pointerdown', e => { joyId = e.pointerId; joy.setPointerCapture(joyId); moveJoy(e); });
-joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(e); });
-joy.addEventListener('pointerup', () => { joyId = null; joyVec = {x:0,y:0}; stick.style.left='32px'; stick.style.top='32px'; });
-function moveJoy(e) {
-  const r = joy.getBoundingClientRect();
-  let dx = (e.clientX - r.left - 52) / 40, dy = (e.clientY - r.top - 52) / 40;
-  const len = Math.hypot(dx,dy); if (len > 1) { dx/=len; dy/=len; }
-  joyVec = {x:dx, y:dy};
-  stick.style.left = (32 + dx*32) + 'px'; stick.style.top = (32 + dy*32) + 'px';
+function moveJoy(e){
+const r = joy.getBoundingClientRect(), c = r.width/2;
+let dx = (e.clientX - r.left - c) / (c*0.72), dy = (e.clientY - r.top - c) / (c*0.72);
+const len = Math.hypot(dx,dy); if (len > 1) { dx/=len; dy/=len;}
+joyVec = { x:dx, y:dy};
+stick.style.left = (c - stick.offsetWidth/2 + dx*c*0.55) + 'px';
+stick.style.top = (c - stick.offsetHeight/2 + dy*c*0.55) + 'px';
+}
+function resetJoy(){
+joyId = null; joyVec = { x:0, y:0};
+const c = joy.clientWidth/2;
+stick.style.left = (c - stick.offsetWidth/2) + 'px';
+stick.style.top = (c - stick.offsetHeight/2) + 'px';
+}
+joy.addEventListener('pointerdown', e => { joyId = e.pointerId; joy.setPointerCapture(joyId); moveJoy(e); e.preventDefault();});
+joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(e);});
+joy.addEventListener('pointerup', resetJoy);
+joy.addEventListener('pointercancel', resetJoy);
+
+/* ================= 面板 ================= */
+let openPanelName = null, rankTab = 'power';
+const PANEL_TITLES = { bag:'🎒 背包・裝備', rank:'🏆 排行榜', quest:'📜 任務', dungeon:'🌀 副本・妖潮試煉', npc:'💬 對話'};
+function togglePanel(name){ openPanelName === name? closePanel(): openPanel(name);}
+function openPanel(name){
+openPanelName = name;
+$('panelTitle').textContent = PANEL_TITLES[name] || '面板';
+$('panelWrap').style.display = 'flex';
+({ bag:renderBag, rank:renderRank, quest:renderQuest, dungeon:renderDungeon}[name] || (()=>{}))();
+}
+function closePanel(){ openPanelName = null; $('panelWrap').style.display = 'none';}
+$('panelClose').onclick = closePanel;
+$('panelWrap').addEventListener('pointerdown', e => { if (e.target === $('panelWrap')) closePanel();});
+$('bagBtn').onclick = () => togglePanel('bag');
+$('questBtn').onclick = () => togglePanel('quest');
+$('rankBtn').onclick = () => { wsSend({ type:'leaderboard'}); togglePanel('rank');};
+$('dungeonBtn').onclick = () => { wsSend({ type:'dungeon_start'}); openPanel('dungeon');};
+
+const QUALITY = [
+{ keys:['仙品','傳說','legend','orange','金'], color:'#ff9f2e', label:'仙品'},
+{ keys:['靈品','史詩','epic','purple','紫'], color:'#c792ff', label:'靈品'},
+{ keys:['良品','稀有','rare','blue','藍'], color:'#4db2ff', label:'良品'},
+{ keys:['優秀','精良','fine','green','綠'], color:'#5be37d', label:'優秀'},
+{ keys:['凡品','普通','common','gray','grey','白'], color:'#c9d4e2', label:'凡品'},
+];
+function qualityOf(q){
+const s = String(q == null? '': q).toLowerCase();
+return QUALITY.find(x => x.keys.some(k => s.includes(k))) || QUALITY[4];
+}
+const SLOT_ICON = { weapon:'⚔️', sword:'⚔️', armor:'🥋', robe:'🥋', helm:'👑', hat:'🎩', boots:'👢', shoe:'👢',
+ring:'💍', amulet:'📿', necklace:'📿', belt:'🎗️', bracer:'🧤', 武器:'⚔️', 防具:'🥋', 衣袍:'🥋', 頭冠:'👑', 鞋:'👢', 戒指:'💍', 項鍊:'📿', 腰帶:'🎗️'};
+function slotIcon(slot){ const s = String(slot||''); for (const k in SLOT_ICON) if (s.includes(k)) return SLOT_ICON[k]; return '✨';}
+function renderBag(){
+const inv = (me && me.inventory) || [];
+if (!inv.length) { $('panelBody').innerHTML = '<div class="emptyNote">背包空空如也。<br>擊殺妖獸與妖王有機會掉落裝備，副本獎勵更豐厚！</div>'; return;}
+const sorted = [...inv].sort((a,b) => (b.equipped?1:0)-(a.equipped?1:0));
+$('panelBody').innerHTML = sorted.map(it => {
+const q = qualityOf(it.quality);
+const stats = [it.atk? `攻擊 +${it.atk}`: '', it.hp? `生命 +${it.hp}`: ''].filter(Boolean).join('・') || '無屬性加成';
+return `<div class="itemRow" style="border-color:${q.color}88">
+<div class="itemIcon" style="border-color:${q.color}">${slotIcon(it.slot)}</div>
+<div class="itemMain">
+<div class="itemName" style="color:${q.color}">${esc(it.name)}${it.enhance? ` <span style="color:#ffd97f">+${it.enhance}</span>`: ''}${it.equipped? '<span class="eqBadge">穿戴中</span>': ''}</div>
+<div class="itemMeta">${q.label}・${esc(it.slot||'裝備')}・${stats}</div>
+</div>
+<div class="itemBtns">
+<button data-equip="${esc(it.id)}" ${it.equipped?'disabled':''}>${it.equipped?'已穿戴':'穿戴'}</button>
+<button class="enh" data-enhance="${esc(it.id)}">強化</button>
+</div></div>`;
+}).join('') + '<div class="panelNote">裝備品質：<span style="color:#c9d4e2">凡品</span> → <span style="color:#4db2ff">良品</span> → <span style="color:#c792ff">靈品</span> → <span style="color:#ff9f2e">仙品</span>。強化消耗靈石，靈石靠打怪與任務取得，完全免費。</div>';
+$('panelBody').querySelectorAll('[data-equip]').forEach(b => b.onclick = () => wsSend({ type:'equip', itemId: b.dataset.equip}));
+$('panelBody').querySelectorAll('[data-enhance]').forEach(b => b.onclick = () => wsSend({ type:'enhance', itemId: b.dataset.enhance}));
+}
+function renderRank(){
+const tabs = [['power','戰力榜'],['level','境界榜'],['kills','擊殺榜']];
+const list = (leaderboardData && leaderboardData[rankTab]) || [];
+const valOf = r => rankTab==='level'? `Lv.${r.level}`: rankTab==='kills'? `${r.kills||0} 殺`: `戰力 ${Number(r.power||0).toLocaleString()}`;
+$('panelBody').innerHTML =
+`<div class="tabs">${tabs.map(([k,label])=>`<button data-tab="${k}" class="${rankTab===k?'on':''}">${label}</button>`).join('')}</div>` +
+(list.length? list.map((r,i)=>`
+<div class="rankRow ${me && r.name===me.name? 'me':''}">
+<div class="rankNo">${i+1}</div>
+<div class="rankMain"><b>${esc(r.name)}</b><div class="rankSub">${esc(r.realm||'')}・Lv.${r.level||1}・戰力 ${Number(r.power||0).toLocaleString()}・擊殺 ${r.kills||0}</div></div>
+<div class="rankVal">${valOf(r)}</div>
+</div>`).join('')
+: '<div class="emptyNote">排行榜載入中…稍等一下再打開看看。</div>');
+$('panelBody').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { rankTab = b.dataset.tab; renderRank();});
+}
+function progBar(cur, goal){
+const pct = goal? clamp(cur/goal*100,0,100): 0;
+return `<div class="progOuter"><i style="width:${pct}%"></i><span>${cur} / ${goal}</span></div>`;
+}
+function renderQuest(){
+const q = (me && me.quests) || {};
+const dailyKills = q.dailyKills||0, dailyGoal = q.dailyKillGoal||0;
+const clears = q.dungeonClears!= null? q.dungeonClears: (me && me.dungeonClears) || 0;
+const mountNeed = (me && me.mountKillsNeed) || 0, kills = (me && me.kills) || 0;
+$('panelBody').innerHTML = `
+<div class="questRow"><b>⚔ 每日斬妖</b> ${q.dailyClaimed? '<span class="doneTag">✓ 今日獎勵已領</span>': ''}
+<div class="desc">擊殺妖獸累積進度，完成可領靈石與經驗。</div>${progBar(dailyKills, dailyGoal)}</div>
+<div class="questRow"><b>🌀 副本通關</b>
+<div class="desc">挑戰「妖潮試煉」副本，撐過一波波妖獸。已通關 <b style="color:#ffd97f">${clears}</b> 次。</div>
+${progBar(clears, Math.max(clears, 1))}</div>
+<div class="questRow"><b>🐉 蒼龍坐騎</b> ${me && me.mountUnlocked? '<span class="doneTag">✓ 已解鎖，點右下「蒼龍」召喚</span>': ''}
+<div class="desc">${me && me.mountUnlocked? '御龍飛行，俯瞰宗門！': `累積擊殺妖獸達 ${mountNeed} 隻即可解鎖蒼龍坐騎。`}</div>
+${progBar(me && me.mountUnlocked? mountNeed: Math.min(kills, mountNeed), mountNeed)}</div>
+<div class="panelNote">操作：手機左下搖桿移動、右下劍訣攻擊；電腦 WASD 移動、空白鍵攻擊、E 對話、R 坐騎、B 背包、L 排行榜。靠近 NPC 點「對話」或點 NPC 名牌即可交談。</div>`;
+}
+function renderDungeon(){
+const d = dungeonState;
+$('panelBody').innerHTML = `
+<div class="questRow"><b>🌀 妖潮試煉</b>
+<div class="desc">宗門法陣開啟試煉之門，一波波妖獸湧入廣場，撐到最後有豐厚裝備與靈石獎勵。建議先穿好裝備、開自動戰鬥再進場。</div>
+<div class="desc" style="margin-top:8px">${d.active
+? `目前狀態：<b style="color:#ecd9ff">進行中・第 ${d.wave} 波・剩餘妖獸 ${d.remaining}</b>`
+: '目前狀態：尚未開啟'}</div>
+</div>
+<button class="bigAction" id="dungeonStartBtn">${d.active? '副本進行中（再按一次重新挑戰）': '開啟副本・迎戰妖潮'}</button>
+<div class="panelNote">副本完全免費、不限次數。波次與剩餘妖獸會顯示在畫面上方。</div>`;
+$('dungeonStartBtn').onclick = () => wsSend({ type:'dungeon_start'});
+}
+function openNpcDialog(m){
+let npc = m.npc;
+if (npc == null || typeof npc!== 'object') npc = npcs.find(n => n.id === npc) || { name:'NPC', title:''};
+openPanelName = 'npc';
+$('panelTitle').textContent = PANEL_TITLES.npc;
+$('panelWrap').style.display = 'flex';
+$('panelBody').innerHTML = `
+<div class="npcHead"><div class="npcFace">🧙</div>
+<div><div style="font-size:18px;font-weight:900;color:#a9f2c0">${esc(npc.name||'NPC')}</div>
+<div style="color:#9db8d6;font-size:13px">${esc(npc.title||'青冥宗')}</div></div></div>
+<div class="npcText">${esc(m.text || '……')}</div>
+<button class="bigAction" id="npcOkBtn" style="background:linear-gradient(180deg,#2e9e57,#1d6e46)">知道了</button>`;
+$('npcOkBtn').onclick = closePanel;
 }
 
-// ---------- WebGL 渲染層 ----------
-let gl, prog, buf;
-function initGL() {
-  const canvas = $('gl');
-  gl = canvas.getContext('webgl');
-  if (!gl) { toast('此裝置不支援 WebGL，請換瀏覽器'); return; }
-  const vs = `attribute vec2 p; attribute vec4 c; varying vec4 v; uniform vec2 res;
-    void main(){ v=c; gl_Position=vec4(p/res*2.0-1.0,0.0,1.0); gl_Position.y*=-1.0; }`;
-  const fs = `precision mediump float; varying vec4 v; void main(){ gl_FragColor=v; }`;
-  function sh(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
-  prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(prog); gl.useProgram(prog);
-  buf = gl.createBuffer();
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+/* ================= Three.js 場景 ================= */
+let renderer, scene, camera, sunLight, clock;
+let staticGroup = null, arrayRings = [], clouds = [], mistPoints = null, lanternMats = [];
+const GEO = {}, MAT = {};
+function geo(key, make){ return GEO[key] || (GEO[key] = make());}
+function mat(key, make){ return MAT[key] || (MAT[key] = make());}
+function stdMat(color, opts){ return new THREE.MeshStandardMaterial(Object.assign({ color, roughness:.82, metalness:.05, flatShading:true}, opts||{}));}
+function sharedMat(color, opts){ return mat('m'+color+JSON.stringify(opts||{}), () => stdMat(color, opts));}
+function mesh(g, m, x,y,z){ const o = new THREE.Mesh(g,m); o.position.set(x||0,y||0,z||0); return o;}
+let seed = 7;
+function srand(){ seed = (seed*16807) % 2147483647; return (seed-1)/2147483646;}
+
+function initThree(){
+const canvas = $('gl');
+renderer = new THREE.WebGLRenderer({ canvas, antialias:true});
+renderer.setPixelRatio(Math.min(1.8, devicePixelRatio || 1));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcfe4ee, 55, 165);
+camera = new THREE.PerspectiveCamera(56, innerWidth/innerHeight,.1, 420);
+camera.position.set(0, 13, 16);
+clock = new THREE.Clock();
+
+/* 天空漸層（大球 shader） */
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 14), new THREE.ShaderMaterial({
+side: THREE.BackSide, depthWrite:false, fog:false,
+uniforms: { top:{value:new THREE.Color(0x2e6ea8)}, mid:{value:new THREE.Color(0x9fd3e8)}, bot:{value:new THREE.Color(0xf6dfba)}},
+vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 mid; uniform vec3 bot;' +
+'void main(){ float h = normalize(vP).y; vec3 c = h > 0.18? mix(mid, top, smoothstep(0.18,0.75,h)): mix(bot, mid, smoothstep(-0.12,0.18,h));' +
+' gl_FragColor = vec4(c,1.0);}'
+}));
+scene.add(sky);
+
+scene.add(new THREE.HemisphereLight(0xbfe3ff, 0x4a6b52, 1.05));
+sunLight = new THREE.DirectionalLight(0xfff0d0, 2.3);
+sunLight.position.set(28, 42, 18);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.left = -34; sunLight.shadow.camera.right = 34;
+sunLight.shadow.camera.top = 34; sunLight.shadow.camera.bottom = -34;
+sunLight.shadow.camera.near = 5; sunLight.shadow.camera.far = 120;
+sunLight.shadow.bias = -0.0006;
+scene.add(sunLight); scene.add(sunLight.target);
+const fill = new THREE.DirectionalLight(0x9fd3ff,.45);
+fill.position.set(-24, 18, -20); scene.add(fill);
+
+initParticles();
+buildStaticScene();
+addEventListener('resize', () => {
+camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+renderer.setSize(innerWidth, innerHeight);
+});
 }
-const verts = [];
-function quad(x,y,w,h,r,g,b,a=1){ verts.push(x,y,r,g,b,a, x+w,y,r,g,b,a, x,y+h,r,g,b,a, x+w,y,r,g,b,a, x+w,y+h,r,g,b,a, x,y+h,r,g,b,a); }
-function circle(x,y,rad,r,g,b,a=1){ const n=20; for(let i=0;i<n;i++){ const a1=i/n*Math.PI*2,a2=(i+1)/n*Math.PI*2;
-  verts.push(x,y,r,g,b,a, x+Math.cos(a1)*rad,y+Math.sin(a1)*rad,r,g,b,a, x+Math.cos(a2)*rad,y+Math.sin(a2)*rad,r,g,b,a); } }
-const CLASS_COLOR = { sword:[0.5,0.83,1], body:[1,0.7,0.5], pill:[0.62,1,0.69] };
-let floats = [];
-function floatText(dmg, monsterId){ const m = monsters.find(x=>x.id===monsterId); if(m) floats.push({x:m.x,y:m.y-30,text:'-'+dmg,t:Date.now()}); }
-function draw() {
-  requestAnimationFrame(draw);
-  if (!gl) return;
-  const canvas = $('gl'), dpr = Math.min(2, devicePixelRatio || 1);
-  if (canvas.width !== innerWidth*dpr) { canvas.width = innerWidth*dpr; canvas.height = innerHeight*dpr; }
-  gl.viewport(0,0,canvas.width,canvas.height);
-  gl.clearColor(0.05,0.1,0.16,1); gl.clear(gl.COLOR_BUFFER_BIT);
-  // 相機跟隨自己，世界座標 -> 螢幕座標
-  const myP = players.find(p=>me && p.id===me.id) || {x:600,y:450};
-  const scale = Math.max(innerWidth, innerHeight) < 700 ? 0.85 : 1.05;
-  const ox = innerWidth/2 - myP.x*scale, oy = innerHeight/2 - myP.y*scale;
-  const X = x => x*scale+ox, Y = y => y*scale+oy;
-  verts.length = 0;
-  quad(X(0),Y(0),world.w*scale,world.h*scale,0.09,0.2,0.18);                 // 廣場地面
-  for (let gx=0; gx<=world.w; gx+=100) quad(X(gx),Y(0),1.5,world.h*scale,1,1,1,0.05);
-  for (let gy=0; gy<=world.h; gy+=100) quad(X(0),Y(gy),world.w*scale,1.5,1,1,1,0.05);
-  circle(X(600),Y(450),90*scale,0.16,0.3,0.42,0.8);                          // 宗門法陣
-  circle(X(600),Y(450),60*scale,0.2,0.38,0.5,0.8);
-  for (const m of monsters) {
-    circle(X(m.x),Y(m.y+8),m.r*scale,0,0,0,0.35);
-    circle(X(m.x),Y(m.y),m.r*scale, ...(m.boss?[0.75,0.2,0.35]:[0.55,0.35,0.75]));
-    circle(X(m.x-m.r*0.35),Y(m.y-m.r*0.25),m.r*0.16*scale,1,0.9,0.4);
-    circle(X(m.x+m.r*0.35),Y(m.y-m.r*0.25),m.r*0.16*scale,1,0.9,0.4);
-  }
-  for (const p of players) {
-    const c = CLASS_COLOR[p.class] || [1,1,1];
-    circle(X(p.x),Y(p.y+10),17*scale,0,0,0,0.35);
-    quad(X(p.x-11*scale),Y(p.y-6*scale),22*scale,30*scale,...c);            // 仙袍
-    circle(X(p.x),Y(p.y-16*scale),10*scale,0.98,0.85,0.72);                 // 頭
-    quad(X(p.x+10*scale),Y(p.y-22*scale),4*scale,30*scale,0.85,0.92,1);     // 劍
-    if (me && p.id===me.id) circle(X(p.x),Y(p.y+14),22*scale,1,0.85,0.3,0.35);
-  }
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
-  const pLoc = gl.getAttribLocation(prog,'p'), cLoc = gl.getAttribLocation(prog,'c');
-  gl.enableVertexAttribArray(pLoc); gl.enableVertexAttribArray(cLoc);
-  gl.vertexAttribPointer(pLoc,2,gl.FLOAT,false,24,0);
-  gl.vertexAttribPointer(cLoc,4,gl.FLOAT,false,24,8);
-  gl.uniform2f(gl.getUniformLocation(prog,'res'), innerWidth, innerHeight);
-  gl.drawArrays(gl.TRIANGLES, 0, verts.length/6);
-  // DOM 名牌
-  const labels = $('labels'); labels.innerHTML = '';
-  const addLabel = (x,y,html,cls='') => { const d=document.createElement('div'); d.className='label '+cls;
-    d.style.left=X(x)+'px'; d.style.top=Y(y)+'px'; d.innerHTML=html; labels.appendChild(d); };
-  for (const p of players) addLabel(p.x, p.y-30, `${p.name} ${p.realm} Lv.${p.level}<div class="hpbar"><i style="width:${Math.max(0,p.hp/p.maxHp*100)}%"></i></div>`);
-  for (const m of monsters) addLabel(m.x, m.y-m.r-8, `${m.boss?'👑 ':''}${m.name} ${m.hp}/${m.maxHp}<div class="hpbar"><i style="width:${Math.max(0,m.hp/m.maxHp*100)}%"></i></div>`, m.boss?'boss':'');
-  floats = floats.filter(f => Date.now()-f.t < 800);
-  for (const f of floats) addLabel(f.x, f.y-(Date.now()-f.t)/25, `<b style="color:#ffd97f;font-size:16px">${f.text}</b>`);
+
+/* ---------- 程序化宗門場景 ---------- */
+function plaqueTexture(text){
+const c = document.createElement('canvas'); c.width = 320; c.height = 110;
+const g = c.getContext('2d');
+g.fillStyle = '#10303e'; g.fillRect(0,0,320,110);
+g.strokeStyle = '#d8b25a'; g.lineWidth = 6; g.strokeRect(8,8,304,94);
+g.fillStyle = '#f3d98b'; g.font = 'bold 58px "Noto Serif TC","PMingLiU",serif';
+g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 160, 58);
+const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function roof(w, d, h, color){
+const grp = new THREE.Group();
+const rm = sharedMat(color, { roughness:.65});
+const main = mesh(geo('cone4', ()=>new THREE.ConeGeometry(1,1,4)), rm, 0, h/2, 0);
+main.scale.set(w*.74, h, d*.74); main.rotation.y = Math.PI/4; main.castShadow = true; grp.add(main);
+const eave = mesh(geo('box', ()=>new THREE.BoxGeometry(1,1,1)), sharedMat(0x8a6a24), 0,.06, 0);
+eave.scale.set(w*1.04,.14, d*1.04); grp.add(eave);
+const ridge = mesh(geo('cyl', ()=>new THREE.CylinderGeometry(.5,.5,1,8)), sharedMat(0xd8b25a,{metalness:.45,roughness:.4}), 0, h+.05, 0);
+ridge.rotation.z = Math.PI/2; ridge.scale.set(.22, w*.42,.22); grp.add(ridge);
+for (const sx of [-1,1]) for (const sz of [-1,1]) {
+const tip = mesh(geo('cone6', ()=>new THREE.ConeGeometry(.5,1,6)), rm, sx*w*.52,.34, sz*d*.52);
+tip.scale.set(.34,.8,.34); tip.rotation.z = -sx*.5; tip.rotation.x = sz*.5; grp.add(tip);
+}
+return grp;
+}
+function hall(x, z, w, d, h, roofColor, plaque){
+const grp = new THREE.Group(); grp.position.set(x,0,z);
+const stone = sharedMat(0x9aa7b5), wall = sharedMat(0xf2e7d0), pillarM = sharedMat(0xa63a2e);
+const base = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), stone, 0,.35,0);
+base.scale.set(w+2.4,.7,d+2.4); base.receiveShadow = true; grp.add(base);
+for (let i=0;i<3;i++){ const step = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), stone, 0,.14+i*.2, d/2+1.5-i*.42);
+step.scale.set(w*.44,.28,.85); grp.add(step);}
+const body = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), wall, 0,.7+h/2,0);
+body.scale.set(w,h,d); body.castShadow = true; grp.add(body);
+const door = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), sharedMat(0x4a2c18), 0,.7+h*.34,d/2+.04);
+door.scale.set(w*.3,h*.68,.1); grp.add(door);
+for (const sx of [-1,1]) {
+const win = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), sharedMat(0xffd97f,{emissive:0xcc8a1e,emissiveIntensity:.55}), sx*w*.33,.7+h*.56,d/2+.04);
+win.scale.set(w*.2,h*.36,.08); grp.add(win);
+}
+const nP = Math.max(3, Math.round(w/2.4));
+for (let i=0;i<nP;i++){
+const px = -w/2 + (i/(nP-1))*w;
+for (const pz of [d/2+.55, -d/2-.55]) {
+const p = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,10)), pillarM, px,.7+h/2,pz);
+p.scale.set(.42,h,.42); p.castShadow = true; grp.add(p);
+}
+}
+const r1 = roof(w+2.6, d+2.6, h*.62, roofColor); r1.position.y =.7+h; grp.add(r1);
+const r2 = roof(w*.58, d*.58, h*.5, roofColor); r2.position.y =.7+h+h*.52; grp.add(r2);
+if (plaque) {
+const pl = new THREE.Mesh(new THREE.PlaneGeometry(w*.52, w*.52*110/320),
+new THREE.MeshStandardMaterial({ map: plaqueTexture(plaque), roughness:.6}));
+pl.position.set(0,.7+h*.86, d/2+.62); grp.add(pl);
+}
+return grp;
+}
+function pavilion(x, z, s, roofColor){
+const grp = new THREE.Group(); grp.position.set(x,0,z);
+const base = mesh(geo('cyl6',()=>new THREE.CylinderGeometry(1,1.08,1,6)), sharedMat(0x9aa7b5), 0,.3,0);
+base.scale.set(s*1.5,.6,s*1.5); base.receiveShadow = true; grp.add(base);
+for (let i=0;i<6;i++){
+const a = i/6*Math.PI*2;
+const p = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,8)), sharedMat(0xa63a2e), Math.cos(a)*s*1.15,.6+s*1.1, Math.sin(a)*s*1.15);
+p.scale.set(.3,s*2.2,.3); p.castShadow = true; grp.add(p);
+}
+const rail = mesh(geo('torusRail',()=>new THREE.TorusGeometry(1,.05,6,6)), sharedMat(0x6b4a2a), 0,.6+s*.62,0);
+rail.rotation.x = Math.PI/2; rail.scale.set(s*1.15,s*1.15,1); grp.add(rail);
+const r = mesh(geo('cone6',()=>new THREE.ConeGeometry(1,1,6)), sharedMat(roofColor,{roughness:.65}), 0,.6+s*2.2+s*.62,0);
+r.scale.set(s*1.95,s*1.25,s*1.95); r.castShadow = true; grp.add(r);
+const orb = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,10,8)), sharedMat(0xd8b25a,{metalness:.5,roughness:.35}), 0,.6+s*2.2+s*1.3,0);
+orb.scale.setScalar(.42); grp.add(orb);
+return grp;
+}
+function archGate(x, z){
+const grp = new THREE.Group(); grp.position.set(x,0,z);
+const pillarM = sharedMat(0x8c3327), gold = sharedMat(0xd8b25a,{metalness:.45,roughness:.4});
+for (const sx of [-1,1]) {
+const p = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.56,1,12)), pillarM, sx*4.4,3.6,0);
+p.scale.set(1.05,7.2,1.05); p.castShadow = true; grp.add(p);
+const foot = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), sharedMat(0x9aa7b5), sx*4.4,.4,0);
+foot.scale.set(1.9,.8,1.9); grp.add(foot);
+const cap = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,10,8)), gold, sx*4.4,7.45,0);
+cap.scale.setScalar(.85); grp.add(cap);
+}
+const beam1 = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), pillarM, 0,6.7,0);
+beam1.scale.set(12.4,.62,.8); beam1.castShadow = true; grp.add(beam1);
+const beam2 = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), pillarM, 0,5.35,0);
+beam2.scale.set(10.6,.5,.7); grp.add(beam2);
+const r = roof(13.4, 2.6, 1.7, 0x1d5c6e); r.position.y = 7.0; grp.add(r);
+const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.58),
+new THREE.MeshStandardMaterial({ map: plaqueTexture('青冥宗'), roughness:.6, side:THREE.DoubleSide}));
+pl.position.set(0, 6.02,.46); grp.add(pl);
+return grp;
+}
+function tree(x, z, s, blossom){
+const grp = new THREE.Group(); grp.position.set(x,0,z);
+const trunk = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.32,.5,1,7)), sharedMat(0x5d4030), 0,s*.9,0);
+trunk.scale.set(s,s*1.8,s); trunk.castShadow = true; grp.add(trunk);
+const cols = blossom? [0xf2a7c3,0xf7c3d6,0xe88cae]: [0x2e7d52,0x3f9e63,0x256b45];
+const blobs = [[0,2.5,0,1.5],[.95,2.05,.3,1.05],[-.95,2.1,-.25,1.0],[.25,3.15,-.35,1.0],[-.3,2.0,.8,.9]];
+blobs.forEach((b,i)=>{
+const f = mesh(geo('ico',()=>new THREE.IcosahedronGeometry(.5,1)), sharedMat(cols[i%3],{roughness:.95}), b[0]*s,b[1]*s,b[2]*s);
+f.scale.setScalar(b[3]*s*1.9); f.castShadow = true; grp.add(f);
+});
+return grp;
+}
+function lantern(x, z){
+const grp = new THREE.Group(); grp.position.set(x,0,z);
+const pole = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,8)), sharedMat(0x3c4654), 0,1.6,0);
+pole.scale.set(.17,3.2,.17); grp.add(pole);
+const lm = stdMat(0xffb84d, { emissive:0xff8c1a, emissiveIntensity:1.15, roughness:.5});
+lanternMats.push(lm);
+const lamp = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,12,10)), lm, 0,3.45,0);
+lamp.scale.set(.72,.88,.72); grp.add(lamp);
+const cap = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), sharedMat(0x8c3327), 0,4.05,0);
+cap.scale.set(.85,.5,.85); grp.add(cap);
+return grp;
+}
+function buildStaticScene(){
+if (!scene) return;
+if (staticGroup) { scene.remove(staticGroup);}
+staticGroup = new THREE.Group(); arrayRings = []; clouds = []; lanternMats = [];
+seed = 12345;
+const W = world.w*S, H = world.h*S;
+
+/* 外圍山野 + 宗門地面 */
+const outer = mesh(geo('circle',()=>new THREE.CircleGeometry(1,40)), sharedMat(0x2c5c46,{roughness:1}), 0,-.06,0);
+outer.rotation.x = -Math.PI/2; outer.scale.setScalar(190); outer.receiveShadow = true; staticGroup.add(outer);
+const ground = mesh(geo('plane',()=>new THREE.PlaneGeometry(1,1)), sharedMat(0x5d8a68,{roughness:1}), 0,0,0);
+ground.rotation.x = -Math.PI/2; ground.scale.set(W+16,H+16,1); ground.receiveShadow = true; staticGroup.add(ground);
+const plaza = mesh(geo('circle',()=>new THREE.CircleGeometry(1,44)), sharedMat(0xb9c4bd,{roughness:.9}), 0,.02,0);
+plaza.rotation.x = -Math.PI/2; plaza.scale.setScalar(Math.min(W,H)*.34); plaza.receiveShadow = true; staticGroup.add(plaza);
+const pathM = sharedMat(0xcabfa4,{roughness:.95});
+const pathV = mesh(geo('plane',()=>new THREE.PlaneGeometry(1,1)), pathM, 0,.03,0);
+pathV.rotation.x = -Math.PI/2; pathV.scale.set(7.5,H+10,1); pathV.receiveShadow = true; staticGroup.add(pathV);
+const pathH = mesh(geo('plane',()=>new THREE.PlaneGeometry(1,1)), pathM, 0,.025,0);
+pathH.rotation.x = -Math.PI/2; pathH.scale.set(W+10,6,1); pathH.receiveShadow = true; staticGroup.add(pathH);
+
+/* 地面法陣（雙層旋轉符環） */
+const ringCols = [0xd8b25a, 0x54e0d8];
+[8.6, 6.4].forEach((r, idx) => {
+const grp = new THREE.Group(); grp.position.y =.06 + idx*.015;
+const ring = new THREE.Mesh(new THREE.RingGeometry(r-.22, r, 56),
+new THREE.MeshBasicMaterial({ color:ringCols[idx], transparent:true, opacity:.75, side:THREE.DoubleSide, depthWrite:false}));
+ring.rotation.x = -Math.PI/2; grp.add(ring);
+const n = idx? 12: 24;
+for (let i=0;i<n;i++){
+const a = i/n*Math.PI*2;
+const rune = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)),
+new THREE.MeshBasicMaterial({ color:ringCols[idx], transparent:true, opacity:.85}),
+Math.cos(a)*(r-.75), 0, Math.sin(a)*(r-.75));
+rune.scale.set(.16,.03,.52); rune.rotation.y = -a; grp.add(rune);
+}
+grp.userData.spin = idx? -0.12: 0.07;
+arrayRings.push(grp); staticGroup.add(grp);
+});
+const core = mesh(geo('circle',()=>new THREE.CircleGeometry(1,36)),
+new THREE.MeshBasicMaterial({ color:0x9fe8ff, transparent:true, opacity:.16, depthWrite:false}), 0,.05,0);
+core.rotation.x = -Math.PI/2; core.scale.setScalar(4.6); staticGroup.add(core);
+
+/* 建築：主殿（北）/ 側殿 / 亭 / 牌樓（南） */
+staticGroup.add(hall(0, -H/2+7.5, 17, 9, 6.4, 0x1d5c6e, '青冥殿'));
+staticGroup.add(hall(-W/2+10, -H/2+8.5, 10, 7, 4.6, 0x27567e, '藏劍閣'));
+staticGroup.add(hall( W/2-10, -H/2+8.5, 10, 7, 4.6, 0x27567e, '丹霞閣'));
+staticGroup.add(pavilion(-W/2+8, 2, 2.1, 0x1d5c6e));
+staticGroup.add(pavilion( W/2-8, 2, 2.1, 0x1d5c6e));
+staticGroup.add(pavilion(-W/2+9, H/2-9, 1.7, 0x8c4a6e));
+staticGroup.add(pavilion( W/2-9, H/2-9, 1.7, 0x8c4a6e));
+staticGroup.add(archGate(0, H/2-4.5));
+
+/* 燈籠沿法陣與主道 */
+for (let i=0;i<8;i++){
+const a = i/8*Math.PI*2 + Math.PI/8, r = Math.min(W,H)*.36;
+staticGroup.add(lantern(Math.cos(a)*r, Math.sin(a)*r));
+}
+for (const zz of [-H/2+16, H/2-13]) for (const sx of [-1,1]) staticGroup.add(lantern(sx*5.2, zz));
+const warm = new THREE.PointLight(0xffb84d, 60, 34, 1.8); warm.position.set(0,4.5,0); staticGroup.add(warm);
+
+/* 樹木 / 竹林 / 假山 / 草叢（避開中央法陣與主道） */
+for (let i=0;i<46;i++){
+const x = (srand()-.5)*(W+6), z = (srand()-.5)*(H+6);
+if (Math.hypot(x,z) < Math.min(W,H)*.4 || Math.abs(x) < 6.5 || Math.abs(z) < 5) continue;
+staticGroup.add(tree(x, z,.85+srand()*.85, srand() <.3));
+}
+for (let i=0;i<26;i++){
+const side = i%2? 1: -1;
+const x = side*(W/2-2.5-srand()*3), z = (srand()-.5)*H*.8;
+const b = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,7)), sharedMat(0x3f9e63), x, 2.6+srand(), z);
+b.scale.set(.24, 5.2+srand()*2,.24); b.rotation.z = (srand()-.5)*.12; b.castShadow = true; staticGroup.add(b);
+const leaf = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), sharedMat(0x2e7d52), x, 5.6+srand(), z);
+leaf.scale.set(1.5,2.2,1.5); staticGroup.add(leaf);
+}
+for (let i=0;i<20;i++){
+const x = (srand()-.5)*(W+14), z = (srand()-.5)*(H+14);
+if (Math.hypot(x,z) < Math.min(W,H)*.42) continue;
+const rock = mesh(geo('dode',()=>new THREE.DodecahedronGeometry(.5,0)), sharedMat(0x7e8b99,{roughness:1}), x,.4,z);
+rock.scale.set(1+srand()*2.2,.8+srand()*1.6, 1+srand()*2);
+rock.rotation.set(srand()*3, srand()*3, srand()*3); rock.castShadow = true; staticGroup.add(rock);
+}
+for (let i=0;i<90;i++){
+const x = (srand()-.5)*(W+8), z = (srand()-.5)*(H+8);
+if (Math.hypot(x,z) < Math.min(W,H)*.35) continue;
+const g = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,5)), sharedMat(srand()<.25?0xe8a7c3:0x4da866), x,.28,z);
+g.scale.set(.55,.6+srand()*.5,.55); staticGroup.add(g);
+}
+
+/* 遠山 */
+for (let i=0;i<14;i++){
+const a = i/14*Math.PI*2 + srand()*.25, r = 118 + srand()*42, h = 26 + srand()*30;
+const mtn = mesh(geo('cone7',()=>new THREE.ConeGeometry(1,1,7)), sharedMat(i%2?0x3a6b7a:0x2e5c66,{roughness:1}),
+Math.cos(a)*r, h/2-2, Math.sin(a)*r);
+mtn.scale.set(30+srand()*22, h, 30+srand()*22); staticGroup.add(mtn);
+const snow = mesh(geo('cone7',()=>new THREE.ConeGeometry(1,1,7)), sharedMat(0xf4f9fc,{roughness:.9}),
+Math.cos(a)*r, h-2-h*.14, Math.sin(a)*r);
+snow.scale.set(mtn.scale.x*.3, h*.28, mtn.scale.z*.3); staticGroup.add(snow);
+}
+
+/* 雲霧：漂移雲團 + 地面霧粒子 */
+const cloudMat = new THREE.MeshStandardMaterial({ color:0xffffff, transparent:true, opacity:.72, roughness:1, flatShading:true, depthWrite:false});
+for (let i=0;i<11;i++){
+const grp = new THREE.Group();
+const n = 3 + Math.floor(srand()*3);
+for (let j=0;j<n;j++){
+const puff = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,10,8)), cloudMat, j*2.6-n*1.2, (srand()-.5)*.8, (srand()-.5)*2.4);
+puff.scale.set(4.5+srand()*3.5, 1.5+srand(), 3+srand()*2); grp.add(puff);
+}
+grp.position.set((srand()-.5)*190, 24+srand()*16, (srand()-.5)*170);
+grp.userData.speed =.35 + srand()*.6;
+clouds.push(grp); staticGroup.add(grp);
+}
+const mistN = 240, mistPos = new Float32Array(mistN*3);
+for (let i=0;i<mistN;i++){
+mistPos[i*3] = (srand()-.5)*(W+30); mistPos[i*3+1] =.5+srand()*2.6; mistPos[i*3+2] = (srand()-.5)*(H+30);
+}
+const mistGeo = new THREE.BufferGeometry();
+mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+mistPoints = new THREE.Points(mistGeo, new THREE.PointsMaterial({
+color:0xeaf6ff, size:.85, transparent:true, opacity:.32, depthWrite:false}));
+staticGroup.add(mistPoints);
+
+scene.add(staticGroup);
+}
+
+/* ================= 程序化人物（放大精緻版） ================= */
+const CLASS_STYLE = {
+sword: { robe:0x2a6fc4, robe2:0xeaf4ff, trim:0xd8b25a, ribbon:0x7fd4ff},
+body: { robe:0xb45a28, robe2:0xffe3c4, trim:0x8c3327, ribbon:0xffb84d},
+pill: { robe:0x2e8a57, robe2:0xe4f7e9, trim:0xd8b25a, ribbon:0xa9f2c0},
+};
+function buildHumanoid(style, opts){
+opts = opts || {};
+const flashMats = [];
+const M = c => { const m = stdMat(c); flashMats.push(m); return m;};
+const robeM = M(style.robe), robe2M = M(style.robe2), trimM = stdMat(style.trim,{metalness:.4,roughness:.4});
+const skinM = M(0xf6cfae), hairM = stdMat(0x23202b,{roughness:.65});
+const root = new THREE.Group();
+const body = new THREE.Group(); root.add(body);
+
+/* 腿（走路擺動） */
+const legs = [];
+for (const sx of [-1,1]) {
+const hip = new THREE.Group(); hip.position.set(sx*.21, 1.02, 0); body.add(hip);
+const leg = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,8)), M(0x33415c), 0,-.42,0);
+leg.scale.set(.3,.85,.3); leg.castShadow = true; hip.add(leg);
+const shoe = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), stdMat(0x2a2f3a), 0,-.88,.1);
+shoe.scale.set(.27,.15,.46); hip.add(shoe);
+legs.push(hip);
+}
+/* 仙袍裙襬（雙層）+ 前襟 + 腰帶 */
+const skirt = mesh(geo('skirt',()=>new THREE.CylinderGeometry(.36,.68,1.12,14,1,true)), robeM, 0,1.12,0);
+skirt.material.side = THREE.DoubleSide; skirt.castShadow = true; body.add(skirt);
+const skirtIn = mesh(geo('skirtIn',()=>new THREE.CylinderGeometry(.3,.56,.95,12,1,true)), robe2M, 0,1.06,.05);
+skirtIn.material.side = THREE.DoubleSide; body.add(skirtIn);
+const hem = mesh(geo('torusHem',()=>new THREE.TorusGeometry(.66,.045,6,22)), trimM, 0,.58,0);
+hem.rotation.x = Math.PI/2; body.add(hem);
+/* 軀幹 + 胸前交領 + 肩甲 */
+const torso = mesh(geo('cylT',()=>new THREE.CylinderGeometry(.4,.34,.82,12)), robeM, 0,1.98,0);
+torso.castShadow = true; body.add(torso);
+const chest = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), robe2M, 0,2.06,.3);
+chest.scale.set(.44,.62,.16); chest.rotation.x = -.1; body.add(chest);
+for (const sx of [-1,1]) {
+const collar = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), trimM, sx*.13,2.28,.36);
+collar.scale.set(.09,.5,.05); collar.rotation.z = sx*.55; body.add(collar);
+const pad = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,10,8)), trimM, sx*.47,2.32,0);
+pad.scale.set(.42,.3,.42); pad.castShadow = true; body.add(pad);
+}
+const belt = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,12)), trimM, 0,1.62,0);
+belt.scale.set(.74,.2,.74); body.add(belt);
+const gem = mesh(geo('octa',()=>new THREE.OctahedronGeometry(.5,0)),
+stdMat(0x54e0d8,{emissive:0x18a8a0,emissiveIntensity:.8}), 0,1.62,.4);
+gem.scale.setScalar(.24); body.add(gem);
+/* 披帛（雙飄帶，動畫波動） */
+const ribbons = [];
+const ribM = stdMat(style.ribbon, { transparent:true, opacity:.88, side:THREE.DoubleSide, emissive:style.ribbon, emissiveIntensity:.18});
+for (const sx of [-1,1]) {
+const pivot = new THREE.Group(); pivot.position.set(sx*.34, 2.34, -.3); body.add(pivot);
+const rib = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), ribM, 0,-.72,0);
+rib.scale.set(.17,1.5,.035); pivot.add(rib);
+ribbons.push(pivot);
+}
+/* 手臂（寬袖）+ 右手劍 */
+const arms = [];
+for (const sx of [-1,1]) {
+const sh = new THREE.Group(); sh.position.set(sx*.5, 2.3, 0); body.add(sh);
+const sleeve = mesh(geo('sleeve',()=>new THREE.CylinderGeometry(.17,.34,.78,10,1,true)), robeM, 0,-.36,0);
+sleeve.material = robeM; sleeve.castShadow = true; sh.add(sleeve);
+const fore = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,8)), skinM, 0,-.82,.04);
+fore.scale.set(.2,.42,.2); sh.add(fore);
+const hand = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,9,8)), skinM, 0,-1.06,.05);
+hand.scale.setScalar(.24); sh.add(hand);
+sh.rotation.z = sx*.16;
+arms.push(sh);
+}
+let sword = null;
+if (opts.sword!== false) {
+sword = new THREE.Group(); sword.position.set(0,-1.06,.08); arms[1].add(sword);
+const grip = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,8)), stdMat(0x4a2c18), 0,-.02,.12);
+grip.scale.set(.11,.34,.11); grip.rotation.x = Math.PI/2.4; sword.add(grip);
+const guard = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), trimM, 0,.1,.3);
+guard.scale.set(.34,.07,.14); sword.add(guard);
+const blade = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)),
+stdMat(0xdff2ff,{metalness:.75,roughness:.22,emissive:0x6fc4ff,emissiveIntensity:.35}), 0,.16,.95);
+blade.scale.set(.1,.035,1.3); blade.castShadow = true; sword.add(blade);
+const tip = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,4)),
+stdMat(0xdff2ff,{metalness:.75,roughness:.22,emissive:0x6fc4ff,emissiveIntensity:.35}), 0,.16,1.78);
+tip.scale.set(.1,.36,.035); tip.rotation.x = Math.PI/2; sword.add(tip);
+const tassel = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,7)), stdMat(0xb03a2e), 0,-.3,-.02);
+tassel.scale.set(.13,.42,.13); tassel.rotation.x = Math.PI; sword.add(tassel);
+sword.rotation.x = -.5;
+}
+/* 頭 / 臉 / 長髮 / 髮冠 */
+const headG = new THREE.Group(); headG.position.y = 2.72; body.add(headG);
+const head = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,16,13)), skinM, 0,0,0);
+head.scale.set(.62,.7,.6); head.castShadow = true; headG.add(head);
+for (const sx of [-1,1]) {
+const eye = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,7,6)), stdMat(0x1c1a22), sx*.12,.03,.28);
+eye.scale.setScalar(.075); headG.add(eye);
+const brow = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), hairM, sx*.12,.14,.29);
+brow.scale.set(.13,.028,.03); brow.rotation.z = -sx*.18; headG.add(brow);
+}
+const mouth = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), stdMat(0xb05a4a), 0,-.17,.285);
+mouth.scale.set(.11,.03,.03); headG.add(mouth);
+const hairCap = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,16,12)), hairM, 0,.1,-.07);
+hairCap.scale.set(.66,.68,.64); headG.add(hairCap);
+const faceCut = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,14,11)), skinM, 0,-.03,.1);
+faceCut.scale.set(.56,.62,.5); headG.add(faceCut);
+for (const sx of [-1,1]) { // 眼睛再貼上（蓋過臉部球）
+const eye = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,7,6)), stdMat(0x1c1a22), sx*.115,.02,.335);
+eye.scale.setScalar(.07); headG.add(eye);
+}
+const longHair = mesh(geo('cylT2',()=>new THREE.CylinderGeometry(.3,.13,1.5,10)), hairM, 0,-.82,-.3);
+longHair.rotation.x =.1; longHair.castShadow = true; headG.add(longHair);
+const bun = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,11,9)), hairM, 0,.44,-.05);
+bun.scale.setScalar(.34); headG.add(bun);
+const crown = mesh(geo('crownP',()=>new THREE.CylinderGeometry(.2,.24,.3,10,1,true)), trimM, 0,.5,-.02);
+crown.material = trimM; headG.add(crown);
+for (let i=0;i<5;i++){
+const a = (i/4-.5)*1.7;
+const spike = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,5)), trimM, Math.sin(a)*.2,.76,Math.cos(a)*.12-.05);
+spike.scale.set(.07,.34,.07); headG.add(spike);
+}
+const pin = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,6)), trimM, 0,.46,-.05);
+pin.scale.set(.045,.72,.045); pin.rotation.z = Math.PI/2.15; headG.add(pin);
+if (opts.hat) { // NPC 斗笠 / 冠帽變化
+const brim = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,14)), stdMat(0xd9b878), 0,.34,0);
+brim.scale.set(1.25,.42,1.25); headG.add(brim);
+}
+root.scale.setScalar(opts.scale || 1.12); // 人物放大，手機也看得清
+return { root, body, legs, arms, ribbons, headG, sword, flashMats};
+}
+
+/* ================= 蒼龍坐騎 ================= */
+function buildDragon(){
+const grp = new THREE.Group();
+const scaleM = stdMat(0x1f8a9e,{roughness:.55,metalness:.15});
+const bellyM = stdMat(0xbfe8dd), goldM = stdMat(0xd8b25a,{metalness:.5,roughness:.35});
+const finM = stdMat(0x54e0d8,{transparent:true,opacity:.85,side:THREE.DoubleSide,emissive:0x18a8a0,emissiveIntensity:.3});
+const segs = [];
+for (let i=0;i<8;i++){
+const t = i/7, r =.62*(1-t*.55);
+const seg = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,13,10)), scaleM, 0,0,1.5-i*.78);
+seg.scale.set(r*2, r*1.85, r*2.15); seg.castShadow = true; grp.add(seg); segs.push(seg);
+const belly = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,11,8)), bellyM, 0,-r*.45,1.5-i*.78);
+belly.scale.set(r*1.5, r*1.3, r*1.9); grp.add(belly); segs.push(belly);
+const fin = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,5)), finM, 0,r+.28,1.5-i*.78);
+fin.scale.set(.1,.62,.42); fin.rotation.x = -.35; grp.add(fin);
+}
+/* 龍頭 */
+const headG = new THREE.Group(); headG.position.set(0,.28,2.45); grp.add(headG);
+const skull = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,14,11)), scaleM, 0,0,0);
+skull.scale.set(1.05,.95,1.25); skull.castShadow = true; headG.add(skull);
+const snout = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), scaleM, 0,-.14,.62);
+snout.scale.set(.72,.5,.85); headG.add(snout);
+const jaw = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), bellyM, 0,-.42,.55);
+jaw.scale.set(.6,.2,.75); headG.add(jaw);
+for (const sx of [-1,1]) {
+const eye = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,9,8)),
+stdMat(0xffd94d,{emissive:0xffaa00,emissiveIntensity:1.1}), sx*.36,.22,.42);
+eye.scale.setScalar(.2); headG.add(eye);
+const brow = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,5)), goldM, sx*.4,.48,.3);
+brow.scale.set(.12,.5,.12); brow.rotation.z = -sx*.7; headG.add(brow);
+const horn = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,7)), goldM, sx*.34,.62,-.3);
+horn.scale.set(.2,1.15,.2); horn.rotation.x = -.85; horn.rotation.z = -sx*.3; headG.add(horn);
+const horn2 = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), goldM, sx*.5,.72,-.62);
+horn2.scale.set(.13,.6,.13); horn2.rotation.x = -.5; horn2.rotation.z = -sx*.95; headG.add(horn2);
+const whisker = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.16,1,6)), bellyM, sx*.62,-.1,.75);
+whisker.scale.set(.05,1.7,.05); whisker.rotation.z = sx*1.15; whisker.rotation.x =.35; headG.add(whisker);
+const ear = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,5)), finM, sx*.58,.1,-.25);
+ear.scale.set(.09,.62,.4); ear.rotation.z = -sx*1.1; headG.add(ear);
+const nostril = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,7,6)), goldM, sx*.2,.12,1.0);
+nostril.scale.setScalar(.14); headG.add(nostril);
+}
+const mane = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,7)), stdMat(0x2ec4b6), 0,.55,-.45);
+mane.scale.set(.55,1.0,.8); mane.rotation.x = -.6; headG.add(mane);
+/* 翅 / 鰭 + 腿爪 + 尾 */
+const wings = [];
+for (const sx of [-1,1]) {
+const pivot = new THREE.Group(); pivot.position.set(sx*.55,.45,.75); grp.add(pivot);
+const wing = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), finM, sx*1.45,.25,-.3);
+wing.scale.set(2.9,.16,1.5); wing.rotation.z = sx*Math.PI/2.15; pivot.add(wing);
+const wing2 = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), finM, sx*1.1,.05,-1.15);
+wing2.scale.set(2.1,.13,1.1); wing2.rotation.z = sx*Math.PI/2.1; pivot.add(wing2);
+wings.push(pivot);
+for (const zz of [1.15,-1.7]) {
+const leg = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,8)), scaleM, sx*.62,-.72,zz);
+leg.scale.set(.34,.95,.34); leg.rotation.z = sx*.35; grp.add(leg);
+for (let cI=0;cI<3;cI++){
+const claw = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,5)), goldM, sx*.82+(cI-1)*.17,-1.22,zz+.22);
+claw.scale.set(.09,.4,.09); claw.rotation.x = 2.5; grp.add(claw);
+}
+}
+}
+const tail = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,8)), scaleM, 0,.1,-4.6);
+tail.scale.set(.62,2.3,.62); tail.rotation.x = -Math.PI/2.15; grp.add(tail);
+const tailFin = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), finM, 0,.45,-5.5);
+tailFin.scale.set(.14,1.15,1.0); tailFin.rotation.x = -.5; grp.add(tailFin);
+/* 鞍 */
+const saddle = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), stdMat(0x8c3327), 0,.68,.55);
+saddle.scale.set(1.0,.24,1.25); grp.add(saddle);
+const saddleTrim = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), goldM, 0,.56,.55);
+saddleTrim.scale.set(1.12,.1,1.4); grp.add(saddleTrim);
+return { grp, segs, wings, headG};
+}
+
+/* ================= 妖獸（依 kind 造型） ================= */
+const KIND_STYLE = [
+{ keys:['wolf','狼'], body:0x5a6b85, belly:0xb9c6d8, horn:0, ear:true, spikes:0x33415c},
+{ keys:['boar','pig','豬','猪'], body:0x7a5238, belly:0xc4a17e, horn:2, tusk:true, spikes:0x4a2c18},
+{ keys:['snake','serpent','蛇','蟒'], body:0x2e8a57, belly:0xbfe8c8, horn:0, snake:true, spikes:0x1d6e46},
+{ keys:['spider','蛛'], body:0x4a3566, belly:0x8a6bb5, horn:0, spider:true, spikes:0x2c1e42},
+{ keys:['fox','狐'], body:0xd97a35, belly:0xffe3c4, horn:0, ear:true, bigTail:true, spikes:0x9c4a12},
+{ keys:['tiger','虎'], body:0xe09a35, belly:0xfff0d8, horn:0, ear:true, stripes:true, spikes:0x5d4030},
+{ keys:['bear','熊'], body:0x6b4a35, belly:0xc4a17e, horn:0, ear:true, bulky:1.25, spikes:0x4a2c18},
+{ keys:['bird','eagle','鷹','鳥','鵬'], body:0x3a7ab5, belly:0xd8ecff, horn:0, bird:true, spikes:0x1a5296},
+{ keys:['demon','devil','魔','鬼'], body:0x8c2b3a, belly:0xe8a7a7, horn:2, spikes:0x4a1020},
+{ keys:['dragon','龍','蛟'], body:0x1f8a9e, belly:0xbfe8dd, horn:2, spikes:0x54e0d8},
+{ keys:['turtle','龜'], body:0x3f7a5c, belly:0xd8e8c8, horn:0, shell:true, spikes:0x256b45},
+];
+function kindStyle(kind, boss){
+const s = String(kind||'').toLowerCase();
+const found = KIND_STYLE.find(k => k.keys.some(x => s.includes(x)));
+if (found) return found;
+const palette = [0x6b5a8c,0x8c5a6b,0x5a8c6b,0x8c7a4a,0x4a6b8c];
+let h = 0; for (const c of s) h = (h*31 + c.charCodeAt(0)) % 997;
+return { body: boss? 0x8c2b3a: palette[h % palette.length], belly:0xd8d3c8, horn: boss?2:1, spikes:0x333a4a};
+}
+function buildMonster(m){
+const st = kindStyle(m.kind, m.boss);
+const flashMats = [];
+const M = c => { const mm = stdMat(c); flashMats.push(mm); return mm;};
+const bodyM = M(st.body), bellyM = M(st.belly), darkM = stdMat(st.spikes);
+const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+const legs = []; let tail = null, wings = [];
+const bulky = st.bulky || 1;
+
+if (st.snake) {
+for (let i=0;i<7;i++){
+const r =.62*(1-i*.09);
+const seg = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,12,10)), i%2?bellyM:bodyM, 0,.55,.9-i*.62);
+seg.scale.set(r*2,r*1.7,r*2.1); seg.castShadow = true; body.add(seg); legs.push(seg);
+}
+const head = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,13,10)), bodyM, 0,.95,1.75);
+head.scale.set(.95,.8,1.25); head.castShadow = true; body.add(head);
+const tongue = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), stdMat(0xd92b4a), 0,.82,2.55);
+tongue.scale.set(.09,.04,.55); body.add(tongue);
+} else {
+const torso = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,15,12)), bodyM, 0,1.02,0);
+torso.scale.set(1.55*bulky,1.35*bulky,2.25); torso.castShadow = true; body.add(torso);
+const belly = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,12,10)), bellyM, 0,.82,.18);
+belly.scale.set(1.25*bulky,1.05,1.85); body.add(belly);
+if (st.shell) {
+const shell = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,14,10)), darkM, 0,1.32,-.1);
+shell.scale.set(1.85,1.05,2.3); shell.castShadow = true; body.add(shell);
+}
+if (st.stripes) for (let i=0;i<4;i++){
+const stripe = mesh(geo('torusStripe',()=>new THREE.TorusGeometry(.72,.07,6,18)), darkM, 0,1.05,.75-i*.5);
+stripe.scale.set(1.05,1,1); body.add(stripe);
+}
+for (let i=0;i<5;i++){ // 背刺
+const spike = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,5)), darkM, 0,1.78-Math.abs(i-2)*.1,.85-i*.46);
+spike.scale.set(.16,.62,.3); spike.rotation.x = -.3; body.add(spike);
+}
+/* 頭 */
+const headG = new THREE.Group(); headG.position.set(0,1.42,1.28); body.add(headG);
+const head = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,14,11)), bodyM, 0,0,0);
+head.scale.set(1.05,.95,1.1); head.castShadow = true; headG.add(head);
+if (st.bird) {
+const beak = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,7)), stdMat(0xf0a830), 0,-.05,.78);
+beak.scale.set(.42,.95,.42); beak.rotation.x = Math.PI/2; headG.add(beak);
+const crest = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), darkM, 0,.58,-.15);
+crest.scale.set(.16,.75,.5); crest.rotation.x = -.45; headG.add(crest);
+} else {
+const snout = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), bellyM, 0,-.2,.55);
+snout.scale.set(.66,.46,.72); headG.add(snout);
+const nose = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,8,7)), stdMat(0x2a2028), 0,-.08,.94);
+nose.scale.setScalar(.24); headG.add(nose);
+for (const sx of [-1,1]) {
+const fang = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,5)), stdMat(0xffffff), sx*.24,-.48,.72);
+fang.scale.set(.1,.42,.1); fang.rotation.x = Math.PI; headG.add(fang);
+if (st.tusk) {
+const tusk = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), stdMat(0xf2e7d0), sx*.42,-.3,.68);
+tusk.scale.set(.13,.72,.13); tusk.rotation.z = -sx*.35; tusk.rotation.x = -.4; headG.add(tusk);
+}
+}
+}
+for (const sx of [-1,1]) {
+const eye = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,9,8)),
+stdMat(0xffd94d,{emissive:0xff8800,emissiveIntensity:1.2}), sx*.34,.16,.44);
+eye.scale.setScalar(.17); headG.add(eye);
+if (st.ear) {
+const ear = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), bodyM, sx*.38,.52,-.05);
+ear.scale.set(.3,.66,.2); ear.rotation.z = -sx*.25; headG.add(ear);
+}
+}
+const hornN = m.boss? 2: (st.horn || 0);
+for (let i=0;i<hornN;i++){
+const sx = hornN === 1? 0: (i? 1: -1);
+const horn = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,7)),
+stdMat(m.boss?0xd8b25a:0xe8dcc0,{metalness:m.boss?.5:.05,roughness:.4}), sx*.36,.66,-.18);
+horn.scale.set(.2, m.boss?1.25:.85,.2); horn.rotation.x = -.55; horn.rotation.z = -sx*.35; headG.add(horn);
+}
+if (m.boss) { // 妖王冠
+const crown = mesh(geo('crownBoss',()=>new THREE.CylinderGeometry(.42,.48,.34,12,1,true)),
+stdMat(0xd8b25a,{metalness:.55,roughness:.32,side:THREE.DoubleSide}), 0,.72,0);
+headG.add(crown);
+for (let i=0;i<7;i++){
+const a = i/7*Math.PI*2;
+const spike = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,5)),
+stdMat(0xd8b25a,{metalness:.55,roughness:.32}), Math.cos(a)*.44,1.08,Math.sin(a)*.44);
+spike.scale.set(.11,.5,.11); headG.add(spike);
+}
+const jewel = mesh(geo('octa',()=>new THREE.OctahedronGeometry(.5,0)),
+stdMat(0xff3c5c,{emissive:0xcc1030,emissiveIntensity:1}), 0,.74,.5);
+jewel.scale.setScalar(.3); headG.add(jewel);
+}
+/* 腿 / 翅 */
+if (st.spider) {
+for (const sx of [-1,1]) for (let i=0;i<4;i++){
+const pivot = new THREE.Group(); pivot.position.set(sx*.62,.95,.75-i*.5); body.add(pivot);
+const leg = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.3,1,6)), darkM, sx*.85,-.3,0);
+leg.scale.set(.17,2.0,.17); leg.rotation.z = sx*1.05; pivot.add(leg);
+legs.push(pivot);
+}
+} else {
+for (const sx of [-1,1]) for (const zz of [.72,-.72]) {
+const hip = new THREE.Group(); hip.position.set(sx*.52*bulky,.82,zz); body.add(hip);
+const leg = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.42,1,8)), bodyM, 0,-.4,0);
+leg.scale.set(.4,.82,.4); leg.castShadow = true; hip.add(leg);
+const paw = mesh(geo('box',()=>new THREE.BoxGeometry(1,1,1)), darkM, 0,-.8,.1);
+paw.scale.set(.42,.18,.58); hip.add(paw);
+legs.push(hip);
+}
+}
+if (st.bird) for (const sx of [-1,1]) {
+const pivot = new THREE.Group(); pivot.position.set(sx*.7,1.5,.25); body.add(pivot);
+const wing = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,6)), bodyM, sx*1.25,.1,-.25);
+wing.scale.set(2.6,.15,1.35); wing.rotation.z = sx*Math.PI/2.15; wing.castShadow = true; pivot.add(wing);
+wings.push(pivot);
+}
+/* 尾 */
+tail = new THREE.Group(); tail.position.set(0,1.25,-1.1); body.add(tail);
+const tailSeg = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.16,.3,1,8)), bodyM, 0,.28,-.55);
+tailSeg.scale.set(1,1.35,1); tailSeg.rotation.x = 1.0; tail.add(tailSeg);
+const tailTip = mesh(geo('cone6',()=>new THREE.ConeGeometry(.5,1,7)), st.bigTail?bellyM:darkM, 0,.72,-1.12);
+tailTip.scale.set(st.bigTail?.62:.3, st.bigTail?1.15:.72, st.bigTail?.62:.3); tailTip.rotation.x = -.5; tail.add(tailTip);
+}
+if (m.boss) { // 妖王腳下紅色光環
+const aura = new THREE.Mesh(new THREE.RingGeometry(1.9,2.3,40),
+new THREE.MeshBasicMaterial({ color:0xff3c3c, transparent:true, opacity:.55, side:THREE.DoubleSide, depthWrite:false}));
+aura.rotation.x = -Math.PI/2; aura.position.y =.07; root.add(aura);
+root.userData.aura = aura;
+}
+const baseScale = clamp((m.r || 22)/21,.85, 1.6) * (m.boss? 1.75: 1);
+root.scale.setScalar(baseScale);
+return { root, body, legs, tail, wings, flashMats, snake:!!st.snake};
+}
+
+/* ================= 實體管理 + 名牌 ================= */
+const playerEnts = new Map(), monsterEnts = new Map(), npcEnts = new Map();
+const labelsEl = () => $('labels');
+function makeLabel(cls){
+const d = document.createElement('div');
+d.className = 'label ' + cls;
+d.innerHTML = '<div class="nm"></div><div class="hpbar"><i></i></div>';
+labelsEl().appendChild(d);
+return { el:d, nm:d.querySelector('.nm'), fill:d.querySelector('.hpbar i'), cache:''};
+}
+function setLabel(ent, nameHtml, hp, maxHp){
+const key = nameHtml + '|' + Math.round(hp) + '/' + maxHp;
+if (ent.label.cache === key) return;
+ent.label.cache = key;
+ent.label.nm.innerHTML = nameHtml;
+ent.label.fill.style.width = (maxHp? clamp(hp/maxHp*100,0,100): 0) + '%';
+}
+function disposeEnt(ent){
+scene.remove(ent.root);
+if (ent.label) ent.label.el.remove();
+if (ent.dragon) scene.remove(ent.dragon.grp);
+}
+function syncEntities(snap){
+const seenP = new Set();
+const list = players.length? players: (me? [me]: []);
+for (const p of list) {
+seenP.add(p.id);
+let e = playerEnts.get(p.id);
+if (!e) {
+const built = buildHumanoid(CLASS_STYLE[p.class] || CLASS_STYLE.sword);
+const dragon = buildDragon(); dragon.grp.visible = false;
+scene.add(built.root); scene.add(dragon.grp);
+e = Object.assign(built, { id:p.id, dragon, tx:to3X(p.x), tz:to3Z(p.y),
+rotY:0, phase:Math.random()*6, attackAt:-9, flashUntil:0, lastHp:p.hp, speed:0,
+label: makeLabel(me && p.id===me.id? 'me': '')});
+e.root.position.set(e.tx, 0, e.tz);
+playerEnts.set(p.id, e);
+}
+e.data = p;
+const nx = to3X(p.x), nz = to3Z(p.y);
+if (snap) { e.root.position.x = nx; e.root.position.z = nz;}
+const moved = Math.hypot(nx-e.tx, nz-e.tz);
+if (moved >.015) e.targetRot = Math.atan2(nx-e.tx, nz-e.tz);
+else if (typeof p.facing === 'number') e.targetRot = Math.PI/2 - p.facing;
+else if (typeof p.facing === 'string') {
+const fm = { right:Math.PI/2, left:-Math.PI/2, down:0, up:Math.PI, east:Math.PI/2, west:-Math.PI/2, south:0, north:Math.PI};
+if (fm[p.facing.toLowerCase()]!= null) e.targetRot = fm[p.facing.toLowerCase()];
+}
+e.tx = nx; e.tz = nz;
+if (p.hp < e.lastHp -.5) e.flashUntil = performance.now()/1000 +.22;
+e.lastHp = p.hp;
+setLabel(e, `${esc(p.name)} <span class="sub">${esc(p.realm||'')} Lv.${p.level}</span>`, p.hp, p.maxHp);
+}
+for (const [id,e] of playerEnts) if (!seenP.has(id)) { disposeEnt(e); playerEnts.delete(id);}
+
+const seenM = new Set();
+for (const m of monsters) {
+seenM.add(m.id);
+let e = monsterEnts.get(m.id);
+if (!e) {
+const built = buildMonster(m);
+scene.add(built.root);
+e = Object.assign(built, { id:m.id, tx:to3X(m.x), tz:to3Z(m.y), rotY:Math.PI,
+phase:Math.random()*6, flashUntil:0, lastHp:m.hp, speed:0,
+label: makeLabel(m.boss? 'boss': 'monster')});
+e.root.position.set(e.tx, 0, e.tz);
+monsterEnts.set(m.id, e);
+}
+e.data = m;
+const nx = to3X(m.x), nz = to3Z(m.y);
+if (snap) { e.root.position.x = nx; e.root.position.z = nz;}
+if (Math.hypot(nx-e.tx, nz-e.tz) >.015) e.targetRot = Math.atan2(nx-e.tx, nz-e.tz);
+e.tx = nx; e.tz = nz;
+if (m.hp < e.lastHp -.5) e.flashUntil = performance.now()/1000 +.2;
+e.lastHp = m.hp;
+setLabel(e, `${m.boss?'👑 ':''}${esc(m.name)} <span class="sub">${Math.max(0,Math.round(m.hp))}/${m.maxHp}</span>`, m.hp, m.maxHp);
+}
+for (const [id,e] of monsterEnts) if (!seenM.has(id)) { disposeEnt(e); monsterEnts.delete(id);}
+
+const seenN = new Set();
+for (const n of npcs) {
+seenN.add(n.id);
+let e = npcEnts.get(n.id);
+if (!e) {
+const col = typeof n.color === 'number'? n.color
+: (typeof n.color === 'string' && n.color.startsWith('#'))? parseInt(n.color.slice(1),16): 0x2e8a57;
+const style = { robe:col, robe2:0xf2e7d0, trim:0xd8b25a, ribbon:col};
+let h = 0; for (const c of String(n.id)) h = (h*31 + c.charCodeAt(0)) % 997;
+const built = buildHumanoid(style, { sword:false, hat: h%2===0, scale:1.08});
+/* NPC 手持法杖 */
+const staff = new THREE.Group(); staff.position.set(0,-1.02,.1); built.arms[1].add(staff);
+const pole = mesh(geo('cyl',()=>new THREE.CylinderGeometry(.5,.5,1,7)), stdMat(0x6b4a2a), 0,-.35,0);
+pole.scale.set(.09,2.5,.09); staff.add(pole);
+const orb = mesh(geo('sph',()=>new THREE.SphereGeometry(.5,11,9)),
+stdMat(0xa9f2c0,{emissive:0x2e9e57,emissiveIntensity:.9}), 0,.98,0);
+orb.scale.setScalar(.34); staff.add(orb);
+built.root.position.set(to3X(n.x), 0, to3Z(n.y));
+built.root.rotation.y = Math.PI; // 面向廣場南側來客
+scene.add(built.root);
+e = Object.assign(built, { id:n.id, data:n, phase:Math.random()*6, label:makeLabel('npc')});
+e.label.el.title = '點我對話';
+e.label.el.onclick = () => wsSend({ type:'npc', npcId:n.id});
+setLabel(e, `❗ ${esc(n.name)} <span class="sub">${esc(n.title||'')}</span>`, 1, 1);
+e.label.el.querySelector('.hpbar').style.display = 'none';
+npcEnts.set(n.id, e);
+}
+e.data = n;
+}
+for (const [id,e] of npcEnts) if (!seenN.has(id)) { disposeEnt(e); npcEnts.delete(id);}
+}
+
+/* ================= 特效：粒子 / 劍氣 / 傷害數字 ================= */
+const P_MAX = 420;
+let pGeo, pPos, pCol, particles = [];
+function initParticles(){
+pPos = new Float32Array(P_MAX*3); pCol = new Float32Array(P_MAX*3);
+for (let i=0;i<P_MAX;i++) pPos[i*3+1] = -999;
+pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos,3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol,3));
+const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({
+size:.24, vertexColors:true, transparent:true, opacity:.95, depthWrite:false,
+blending:THREE.AdditiveBlending}));
+pts.frustumCulled = false;
+scene.add(pts);
+}
+function spawnBurst(pos, colorHex, count, power){
+const c = new THREE.Color(colorHex);
+for (let i=0;i<count && particles.length<P_MAX;i++){
+const a = Math.random()*Math.PI*2, up = Math.random()*1.4+.4, sp = (Math.random()*.8+.3)*(power||2.4);
+particles.push({ x:pos.x, y:pos.y, z:pos.z,
+vx:Math.cos(a)*sp, vy:up*2.1, vz:Math.sin(a)*sp,
+life:0, max:.5+Math.random()*.55, r:c.r, g:c.g, b:c.b});
+}
+}
+function updateParticles(dt){
+particles = particles.filter(p => (p.life += dt) < p.max);
+for (let i=0;i<P_MAX;i++){
+if (i < particles.length) {
+const p = particles[i];
+p.vy -= 6.5*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt;
+if (p.y <.06) { p.y =.06; p.vy *= -.35;}
+const fade = 1 - p.life/p.max;
+pPos[i*3]=p.x; pPos[i*3+1]=p.y; pPos[i*3+2]=p.z;
+pCol[i*3]=p.r*fade; pCol[i*3+1]=p.g*fade; pCol[i*3+2]=p.b*fade;
+} else pPos[i*3+1] = -999;
+}
+pGeo.attributes.position.needsUpdate = true;
+pGeo.attributes.color.needsUpdate = true;
+}
+const arcs = [];
+function spawnArc(ent){
+const m = new THREE.Mesh(new THREE.RingGeometry(1.05,1.95,26,1,-.85,1.7),
+new THREE.MeshBasicMaterial({ color:0x9fe8ff, transparent:true, opacity:.9, side:THREE.DoubleSide,
+depthWrite:false, blending:THREE.AdditiveBlending}));
+const fwd = new THREE.Vector3(Math.sin(ent.rotY),0,Math.cos(ent.rotY));
+m.position.copy(ent.root.position).add(fwd.multiplyScalar(1.5));
+m.position.y = (ent.data && ent.data.riding? 4.6: 2.1);
+m.rotation.y = ent.rotY;
+scene.add(m);
+arcs.push({ m, t:0});
+spawnBurst(m.position, 0x7fd4ff, 12, 1.8);
+}
+function updateArcs(dt){
+for (let i=arcs.length-1;i>=0;i--){
+const a = arcs[i]; a.t += dt;
+const k = a.t/.34;
+if (k >= 1) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); arcs.splice(i,1); continue;}
+a.m.scale.setScalar(1 + k*1.15);
+a.m.material.opacity =.9*(1-k);
+a.m.rotation.z = -k*2.2;
+}
+}
+const floats = [];
+function spawnFloat(worldPos, text, cls){
+const d = document.createElement('div');
+d.className = 'floatNum ' + (cls||'');
+d.textContent = text;
+$('floats').appendChild(d);
+floats.push({ el:d, pos:worldPos.clone(), t:0, drift:(Math.random()-.5)*.9});
+if (floats.length > 36) { const old = floats.shift(); old.el.remove();}
+}
+function triggerSwing(ent){
+ent.attackAt = performance.now()/1000;
+spawnArc(ent);
+}
+function onHit(m){
+const attacker = playerEnts.get(m.attacker);
+if (attacker) triggerSwing(attacker);
+const mon = monsterEnts.get(m.monster);
+if (mon) {
+mon.flashUntil = performance.now()/1000 +.22;
+const pos = mon.root.position.clone(); pos.y = (mon.data && mon.data.boss)? 4.4: 2.5;
+spawnFloat(pos, (m.crit? '暴擊 ': '') + '-' + m.dmg, m.crit? 'crit': '');
+spawnBurst(pos.clone().setY(1.5), m.crit? 0xffaa00: 0xffd97f, m.crit? 26: 15, 2.6);
+if (m.monsterHp!= null && mon.data) { mon.data.hp = m.monsterHp; mon.lastHp = m.monsterHp;}
+}
+}
+function onHurt(m){
+if (me) {
+const e = playerEnts.get(me.id);
+if (e) {
+e.flashUntil = performance.now()/1000 +.3;
+const pos = e.root.position.clone(); pos.y = me.riding? 6.2: 3.9;
+spawnFloat(pos, '-' + m.dmg, 'hurt');
+spawnBurst(pos.clone().setY(2), 0xff5b5b, 12, 1.9);
+}
+}
+const v = $('hurtVignette'); v.style.opacity = '1';
+setTimeout(()=> v.style.opacity = '0', 180);
+}
+
+/* ================= 主迴圈 ================= */
+const camTarget = new THREE.Vector3(0,1.4,0);
+const projV = (typeof THREE!== 'undefined')? new THREE.Vector3(): null;
+function projectLabel(ent, height){
+projV.copy(ent.root.position); projV.y += height;
+projV.project(camera);
+const behind = projV.z > 1;
+ent.label.el.style.display = behind? 'none': 'block';
+if (!behind) {
+ent.label.el.style.left = ((projV.x*.5+.5)*innerWidth) + 'px';
+ent.label.el.style.top = ((-projV.y*.5+.5)*innerHeight) + 'px';
+}
+}
+function applyFlash(ent, now){
+const on = now < ent.flashUntil;
+if (ent._flashOn === on) return;
+ent._flashOn = on;
+for (const m of ent.flashMats) { m.emissive.setHex(on? 0xcc2222: 0x000000); m.emissiveIntensity = on?.85: 1;}
+}
+function animateHumanoid(e, dt, now, walking){
+e.phase += dt * (walking? 9.5: 2.2);
+const sw = walking? Math.sin(e.phase): 0;
+e.legs[0].rotation.x = sw*.78; e.legs[1].rotation.x = -sw*.78;
+const riding = e.data && e.data.riding;
+if (riding) { e.legs[0].rotation.x = -.85; e.legs[1].rotation.x = -.85;
+e.legs[0].rotation.z =.3; e.legs[1].rotation.z = -.3;}
+else { e.legs[0].rotation.z = 0; e.legs[1].rotation.z = 0;}
+/* 揮劍攻擊動畫 */
+const atkT = (now - (e.attackAt || -9)) /.38;
+if (atkT >= 0 && atkT < 1) {
+const k = atkT <.35? atkT/.35: 1-(atkT-.35)/.65;
+e.arms[1].rotation.x = -2.5*k +.9*Math.sin(atkT*Math.PI);
+e.body.rotation.y = -.55*Math.sin(atkT*Math.PI);
+} else {
+e.arms[1].rotation.x = walking? -sw*.55: Math.sin(now*1.7+e.phase)*.07;
+e.body.rotation.y *=.8;
+}
+e.arms[0].rotation.x = walking? sw*.55: Math.sin(now*1.7+e.phase+1)*.07;
+e.body.position.y = walking? Math.abs(Math.sin(e.phase))*.13: Math.sin(now*2+e.phase)*.035;
+e.ribbons[0].rotation.x =.32 + Math.sin(now*3.1+e.phase)*.16 + (walking?.3:0);
+e.ribbons[1].rotation.x =.32 + Math.cos(now*2.7+e.phase)*.16 + (walking?.3:0);
+e.ribbons[0].rotation.z =.14 + Math.sin(now*2.3)*.07;
+e.ribbons[1].rotation.z = -.14 - Math.cos(now*2.3)*.07;
+e.headG.rotation.y = Math.sin(now*.6+e.phase)*.08;
+}
+function tick(){
+requestAnimationFrame(tick);
+if (!renderer) return;
+const dt = Math.min(.05, clock.getDelta());
+const now = performance.now()/1000;
+const lerpK = 1 - Math.exp(-dt*11);
+
+/* 玩家 */
+let myEnt = me? playerEnts.get(me.id): null;
+for (const e of playerEnts.values()) {
+const px = e.root.position.x, pz = e.root.position.z;
+e.root.position.x = lerp(px, e.tx, lerpK);
+e.root.position.z = lerp(pz, e.tz, lerpK);
+const dist = Math.hypot(e.root.position.x-px, e.root.position.z-pz);
+e.speed = lerp(e.speed, dt? dist/dt: 0,.25);
+const walking = e.speed >.55 &&!(e.data && e.data.riding);
+if (e.targetRot!= null) e.rotY = angLerp(e.rotY, e.targetRot, 1-Math.exp(-dt*12));
+e.root.rotation.y = e.rotY;
+/* 蒼龍坐騎：顯示龍身、人物升空 */
+const riding =!!(e.data && e.data.riding);
+e.dragon.grp.visible = riding;
+const targetY = riding? 2.75 + Math.sin(now*2.1+e.phase)*.16: 0;
+e.root.position.y = lerp(e.root.position.y, targetY, 1-Math.exp(-dt*5));
+if (riding) {
+const d = e.dragon;
+d.grp.position.copy(e.root.position); d.grp.position.y -=.15;
+d.grp.rotation.y = e.rotY;
+d.grp.rotation.z = Math.sin(now*1.8+e.phase)*.05;
+d.wings[0].rotation.z = Math.sin(now*5.2)*.42;
+d.wings[1].rotation.z = -Math.sin(now*5.2)*.42;
+d.headG.rotation.y = Math.sin(now*1.3)*.12;
+d.segs.forEach((seg,i)=>{ seg.position.x = Math.sin(now*3.4 - i*.55)*.09*(i/8);});
+if (Math.random() <.3) spawnBurst(e.root.position.clone().setY(e.root.position.y+.4), 0x54e0d8, 1,.5);
+}
+animateHumanoid(e, dt, now, walking);
+applyFlash(e, now);
+projectLabel(e, riding? 4.6: 3.95);
+}
+/* 妖獸 */
+for (const e of monsterEnts.values()) {
+const px = e.root.position.x, pz = e.root.position.z;
+e.root.position.x = lerp(px, e.tx, lerpK);
+e.root.position.z = lerp(pz, e.tz, lerpK);
+const dist = Math.hypot(e.root.position.x-px, e.root.position.z-pz);
+e.speed = lerp(e.speed, dt? dist/dt: 0,.25);
+if (e.targetRot!= null) e.rotY = angLerp(e.rotY, e.targetRot, 1-Math.exp(-dt*7));
+e.root.rotation.y = e.rotY;
+const moving = e.speed >.35;
+e.phase += dt * (moving? 8.5: 2.4);
+if (e.snake) {
+e.legs.forEach((seg,i)=>{ seg.position.x = Math.sin(e.phase - i*.8)*.34;});
+e.body.position.y = Math.sin(now*2.4)*.05;
+} else {
+e.legs.forEach((leg,i)=>{ leg.rotation.x = moving? Math.sin(e.phase + (i%2?Math.PI:0) + (i>1?.5:0))*.62: 0;});
+e.body.position.y = moving? Math.abs(Math.sin(e.phase))*.1: Math.sin(now*2.2+e.phase)*.04;
+if (e.tail) e.tail.rotation.y = Math.sin(now*3.4+e.phase)*.42;
+if (e.wings) e.wings.forEach((w,i)=>{ w.rotation.z = (i?-1:1)*Math.sin(now*7+e.phase)*.5;});
+}
+if (e.root.userData.aura) {
+e.root.userData.aura.rotation.z = now*.8;
+e.root.userData.aura.material.opacity =.4 + Math.sin(now*3.5)*.18;
+}
+applyFlash(e, now);
+projectLabel(e, (e.data && e.data.boss)? 5.6: 3.1);
+}
+/* NPC 待機 */
+for (const e of npcEnts.values()) {
+e.body.position.y = Math.sin(now*1.9+e.phase)*.04;
+e.arms[0].rotation.x = Math.sin(now*1.6+e.phase)*.12;
+e.arms[1].rotation.x = -.18 + Math.cos(now*1.4+e.phase)*.08;
+e.ribbons[0].rotation.x =.3 + Math.sin(now*2.6+e.phase)*.13;
+e.ribbons[1].rotation.x =.3 + Math.cos(now*2.4+e.phase)*.13;
+e.headG.rotation.y = Math.sin(now*.5+e.phase)*.22;
+projectLabel(e, 3.95);
+}
+/* 對話鈕靠近 NPC 高亮 */
+const near = nearestNpc();
+$('talkBtn').classList.toggle('near',!!(near && near.dist < 170));
+
+/* 相機跟隨自己（人物夠大、看得清） */
+const focus = myEnt? myEnt.root.position: new THREE.Vector3(0,0,0);
+camTarget.x = lerp(camTarget.x, focus.x, 1-Math.exp(-dt*6));
+camTarget.z = lerp(camTarget.z, focus.z, 1-Math.exp(-dt*6));
+camTarget.y = lerp(camTarget.y, focus.y + 1.5, 1-Math.exp(-dt*6));
+const aspect = innerWidth/innerHeight;
+const camH = aspect <.72? 13.5: 11.8;
+const camD = aspect <.72? 14.5: 13.2;
+camera.position.set(camTarget.x, camTarget.y + camH, camTarget.z + camD);
+camera.lookAt(camTarget.x, camTarget.y +.4, camTarget.z - 1.6);
+sunLight.position.set(camTarget.x + 28, 42, camTarget.z + 18);
+sunLight.target.position.set(camTarget.x, 0, camTarget.z);
+
+/* 場景動畫 */
+for (const r of arrayRings) r.rotation.y += dt * r.userData.spin;
+for (const c of clouds) { c.position.x += dt * c.userData.speed; if (c.position.x > 120) c.position.x = -120;}
+if (mistPoints) { mistPoints.rotation.y = Math.sin(now*.05)*.04; mistPoints.position.y = Math.sin(now*.4)*.18;}
+lanternMats.forEach((m,i)=>{ m.emissiveIntensity = 1.05 + Math.sin(now*4.2+i*1.7)*.22;});
+updateParticles(dt);
+updateArcs(dt);
+
+/* 傷害數字投影 */
+for (let i=floats.length-1;i>=0;i--){
+const f = floats[i]; f.t += dt;
+if (f.t >.95) { f.el.remove(); floats.splice(i,1); continue;}
+projV.copy(f.pos); projV.y += f.t*1.9; projV.x += f.drift*f.t;
+projV.project(camera);
+f.el.style.left = ((projV.x*.5+.5)*innerWidth) + 'px';
+f.el.style.top = ((-projV.y*.5+.5)*innerHeight) + 'px';
+f.el.style.opacity = String(1 - Math.max(0, f.t-.55)/.4);
+const pop = f.t <.14?.7 + (f.t/.14)*.45: 1.15 - Math.min(.15,(f.t-.14)*.3);
+f.el.style.transform = `translate(-50%,-50%) scale(${pop})`;
+}
+
+renderer.render(scene, camera);
 }
 </script>
 </body>
