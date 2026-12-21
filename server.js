@@ -1,6 +1,6 @@
 'use strict';
 /**
- * 《青冥問劍》公開版 v0.3 — 伺服器（原創內容，完全免費、無儲值、無付費抽卡）
+ * 《青冥問劍》公開版 v0.5 — 伺服器（原創內容，完全免費、無儲值、無付費抽卡）
  * 放置修仙 + 真人組隊：前端只送意圖，放置收益/吐納/突破/自動闖關/神通/
  * 裝備/洞府/坐騎/每日/成就/宗門/組隊副本/世界妖王/離線收益全部伺服器權威判定，
  * 前端假數值一律忽略。node:sqlite 保存帳號角色裝備，舊 DB 自動 migration。
@@ -520,7 +520,7 @@ function stats() {
     characters: db.prepare('SELECT COUNT(*) c FROM characters').get().c,
     uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
     monsters: players.size, teams: teams.size,
-    worldBoss: worldBossState(), version: '0.4.0', serverTime: new Date().toISOString() };
+    worldBoss: worldBossState(), version: '0.5.0', serverTime: new Date().toISOString() };
 }
 const ASSET_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
   '.webp': 'image/webp', '.svg': 'image/svg+xml' };
@@ -1007,4 +1007,4 @@ setInterval(() => {
   if (secondTick % 10 === 0) for (const p of players.values()) saveCharacter(p);
 }, 1000);
 
-server.listen(PORT, () => console.log(`青冥問劍公開版 v0.4 啟動： http://localhost:${PORT} （GM 後台 /gm）`));
+server.listen(PORT, () => console.log(`青冥問劍公開版 v0.5 啟動： http://localhost:${PORT} （GM 後台 /gm）`));

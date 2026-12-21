@@ -1,5 +1,29 @@
 # 測試紀錄
 
+## v0.5（2026-12-21，本機完成、尚未推送/部署）
+指令：`npm test`（雙模擬客戶端、暫存資料庫、重啟保存驗證）
+結果：**58 項全 PASS，耗時約 51 秒**，在 v0.4 基礎上更新/新增：首頁含
+v0.5 真 3D 空戰引擎標記（THREE_3D_ENGINE/buildHero3D/buildBeast3D/
+three.min.js CDN/battleCanvas/teamCanvas/fxOverlay）、3D 載入失敗降級
+提示與 prefers-reduced-motion、team_battle hits 同步標籤更新、GM 版本
+0.5.0；其餘放置/組隊/裝備/宗門/每日/排行榜/聊天/離線/重啟保存全過，
+伺服器判定邏輯未改（server.js diff 僅版號三行）。
+另外：
+- 前端 JS `node --check` 通過（主 script 全段）；內嵌 base64 美術資產行
+  改前後 md5 相同，未破壞資產。
+- 3D 引擎假 DOM/mock THREE 冒煙測試：主場景＋組隊場景跑逾千幀與全部
+  戰鬥事件（普通/神通/暴擊/克制/擊殺/妖王/受擊/寶箱/渡劫成功失敗/
+  組隊 hits 依序攻擊/AI 名牌/結算橫幅）無 runtime error；CDN 全失敗
+  路徑顯示「3D 空戰引擎載入失敗…仍可正常使用」且 DOM 傷害飄字照常。
+- 真 Three.js r149 冒煙測試：下載 cdnjs three.min.js 以真類別跑引擎
+  （僅 WebGLRenderer 以 mock 代替，因無頭環境無 WebGL context），
+  2,240 次 render 呼叫無錯誤，主場景約 228 個 mesh；三個 CDN
+  （cdnjs/jsDelivr/unpkg）HEAD 皆回 200。
+- 本機啟動首頁 200，index.html 777,101 bytes（gzip 527,354 bytes）。
+未驗證：環境無瀏覽器截圖工具，未做真機畫面截圖自檢——人物比例、袍袖
+穿模、妖獸翅膀姿態、手機 fps 與發熱需部署後開手機確認；Render 休眠
+資料重置未解（見 README 已知限制）。
+
 ## v0.4（2026-12-21）
 指令：`npm test`（雙模擬客戶端、暫存資料庫、重啟保存驗證）
 結果：**57 項全 PASS**，在 v0.3 基礎上新增：team_battle hits 事件（每位隊員傷害/暴擊/元素，供組隊動畫同步）、首頁含空戰引擎與姿態資產（battleCanvas/teamCanvas/heroAtk/heroCast/BattleFX）、GM 版本 0.4.0。
