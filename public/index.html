@@ -656,7 +656,7 @@ function burst(cx,cy,color,n){
    傷害飄字/連擊/橫幅/名牌走 DOM overlay。Three.js 由 CDN 載入，
    載入失敗顯示明確提示且不白屏，其他系統仍可用。 */
 const BattleFX=(()=>{
-  const THREE_3D_ENGINE="v0.6-threejs-procedural-3d";
+  const THREE_3D_ENGINE="v0.7-threejs-detailed-3d";
   const CDN_URLS=[
     "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js",
     "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js",
@@ -745,7 +745,8 @@ const BattleFX=(()=>{
       emissive:opts.emissive||0x000000,
       emissiveIntensity:opts.ei==null?1:opts.ei,
       transparent:!!opts.transparent,opacity:opts.opacity==null?1:opts.opacity,
-      map:opts.map||null,vertexColors:!!opts.vertexColors,
+      map:opts.map||null,bumpMap:opts.bump||null,bumpScale:opts.bumpScale==null?0.6:opts.bumpScale,
+      vertexColors:!!opts.vertexColors,
       side:opts.double?THREE.DoubleSide:THREE.FrontSide};
     const m=opts.physical?new THREE.MeshPhysicalMaterial(Object.assign(params,{
       sheen:opts.sheen==null?0.6:opts.sheen,
@@ -798,10 +799,19 @@ const BattleFX=(()=>{
     const bladeMat=mat(0xdfeaf2,{metal:0.85,rough:0.22,emissive:accent,ei:0.18});
     const gold=mat(0xe8c476,{metal:0.8,rough:0.3,emissive:0x8a5f14,ei:0.25});
     const L=big?2.3:0.95,W=big?0.30:0.11;
-    const blade=mesh(new THREE.BoxGeometry(L,W,0.035),bladeMat,L/2,0,0);
-    blade.scale.z=1;g.add(blade);
-    const tip=mesh(new THREE.ConeGeometry(W*0.52,L*0.22,4),bladeMat,L+L*0.1,0,0);
-    tip.rotation.z=-Math.PI/2;tip.scale.z=0.16;g.add(tip);
+    // 劍身：劍形輪廓擠出（菱形截面感、劍尖收分），取代方塊
+    const bShape=new THREE.Shape();
+    bShape.moveTo(0,-W*0.5);bShape.lineTo(L*0.82,-W*0.42);
+    bShape.quadraticCurveTo(L*0.96,-W*0.20,L,0);
+    bShape.quadraticCurveTo(L*0.96,W*0.20,L*0.82,W*0.42);
+    bShape.lineTo(0,W*0.5);bShape.closePath();
+    const bladeGeo=new THREE.ExtrudeGeometry(bShape,{depth:0.032,bevelEnabled:true,
+      bevelThickness:0.014,bevelSize:0.016,bevelSegments:2,steps:1});
+    const blade=mesh(bladeGeo,bladeMat,0,0,-0.016);g.add(blade);
+    // 劍脊高光線
+    const spine=mesh(new THREE.BoxGeometry(L*0.86,0.016,0.05),
+      mat(0xffffff,{metal:0.9,rough:0.15,emissive:accent,ei:0.35}),L*0.45,0,0);
+    g.add(spine);
     const edge=mesh(new THREE.BoxGeometry(L*0.96,0.022,0.045),
       mat(accent,{emissive:accent,ei:1.6,rough:0.3}),L/2,W*0.42,0);
     g.add(edge);
@@ -813,17 +823,30 @@ const BattleFX=(()=>{
         mat(0xffd94f,{emissive:0xffd94f,ei:1.2}),0.35+i*0.42,0,0);
       rune.rotation.z=Math.PI/4;g.add(rune);
     }
-    const guard=mesh(new THREE.BoxGeometry(0.07,big?0.44:0.24,0.09),gold,0,0,0);
-    g.add(guard);
+    // 劍格：弧形護手 + 兩端寶珠
+    const guard=mesh(new THREE.TorusGeometry(big?0.24:0.135,0.032,12,28,Math.PI*0.92),gold,0,0,0);
+    guard.rotation.z=Math.PI*0.54;guard.scale.z=1.6;g.add(guard);
+    [-1,1].forEach(sd=>{
+      const gb=mesh(new THREE.SphereGeometry(big?0.045:0.032,16,12),gold,0.02,sd*(big?0.23:0.13),0);
+      g.add(gb);
+    });
     const handle=mesh(new THREE.CylinderGeometry(big?0.055:0.035,big?0.055:0.035,
-      big?0.42:0.24,8),mat(0x3a2a4a,{rough:0.8}),big?-0.26:-0.16,0,0);
+      big?0.42:0.24,20),mat(0x3a2a4a,{rough:0.8}),big?-0.26:-0.16,0,0);
     handle.rotation.z=Math.PI/2;g.add(handle);
+    for(let i=0;i<5;i++){ // 劍柄纏繩環
+      const wrap=mesh(new THREE.TorusGeometry(big?0.058:0.038,0.009,8,20),
+        mat(0xc9a24f,{metal:0.6,rough:0.45}),big?-0.10-i*0.08:-0.07-i*0.045,0,0);
+      wrap.rotation.y=Math.PI/2;g.add(wrap);
+    }
     const pommel=mesh(new THREE.SphereGeometry(big?0.09:0.055,18,12),
       mat(accent,{emissive:accent,ei:1.1,metal:0.4}),big?-0.5:-0.3,0,0);
     g.add(pommel);
-    const tassel=mesh(new THREE.ConeGeometry(0.05,big?0.4:0.24,14),
-      mat(0xd94f6a,{rough:0.9}),big?-0.55:-0.34,big?-0.24:-0.15,0);
-    tassel.rotation.x=Math.PI;g.add(tassel);
+    // 劍穗：多束細絲 + 玉珠
+    for(let i=0;i<6;i++){
+      const ts=strand(big?0.42:0.26,0.016,mat(i%2?0xd94f6a:0xb83a52,{rough:0.9}));
+      ts.position.set(big?-0.52:-0.32,big?-0.05:-0.03,(i-2.5)*0.018);
+      ts.rotation.z=(i-2.5)*0.06;g.add(ts);
+    }
     g.userData.accentMats=[edge.material,fuller.material,pommel.material];
     return g;
   }
@@ -845,7 +868,7 @@ const BattleFX=(()=>{
   function faceTexture(){
     if(texCache.face)return texCache.face;
     // SphereGeometry 正面 +z 對應 u=0.25 -> canvas x=128 為臉中心；canvas 上方=頭頂
-    texCache.face=canvasTex(512,(x)=>{
+    texCache.face=canvasTex(1024,(x)=>{x.scale(2,2); // v0.7：1024 高解析臉貼圖
       const g=x.createLinearGradient(0,0,0,512);
       g.addColorStop(0,"#ffe7cd");g.addColorStop(0.45,"#f9d3ac");
       g.addColorStop(0.8,"#f0bd90");g.addColorStop(1,"#e3a87c");
@@ -903,32 +926,48 @@ const BattleFX=(()=>{
     });
     return texCache.face;
   }
-  function robeTexture(accentHex){
-    const key="robe"+accentHex;
+  function shadeCss(hex,k){ // hex 色乘明暗係數 -> css
+    const c=[(hex>>16)&255,(hex>>8)&255,hex&255].map(v=>Math.min(255,Math.round(v*k)));
+    return "rgb("+c.join(",")+")";
+  }
+  function robeTexture(accentHex,baseHex){
+    // v0.7：貼圖本身帶袍色（材質 color 用白色），避免顏色相乘洗淡；1024 解析度
+    const key="robe"+accentHex+"_"+(baseHex||0);
     if(texCache[key])return texCache[key];
-    const accent=cssOf(accentHex);
-    texCache[key]=canvasTex(512,(x)=>{
+    const accent=cssOf(accentHex),base=baseHex||0xf6eeda;
+    texCache[key]=canvasTex(1024,(x)=>{x.scale(2,2);
       const g=x.createLinearGradient(0,0,0,512);
-      g.addColorStop(0,"#fffaf0");g.addColorStop(0.55,"#f6eeda");g.addColorStop(1,"#e9dcbf");
+      g.addColorStop(0,shadeCss(base,1.14));g.addColorStop(0.55,shadeCss(base,1.0));
+      g.addColorStop(1,shadeCss(base,0.82));
       x.fillStyle=g;x.fillRect(0,0,512,512);
       // 祥雲暗紋（原創程序繪製螺旋雲紋）
       x.strokeStyle=accent;x.lineWidth=5;x.lineCap="round";
       for(let row=0;row<4;row++)for(let col=0;col<4;col++){
         const cx=64+col*128+(row%2)*56,cy=70+row*112;
-        x.globalAlpha=0.15;x.beginPath();
+        x.globalAlpha=0.20;x.beginPath();
         for(let a=0;a<Math.PI*3.4;a+=0.25){
           const r=4+a*4.6,px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r*0.62;
           if(a===0)x.moveTo(px,py);else x.lineTo(px,py);
         }
         x.stroke();
-        x.globalAlpha=0.20;x.beginPath();
+        x.globalAlpha=0.36;x.beginPath();
         x.moveTo(cx-34,cy+24);x.quadraticCurveTo(cx,cy+8,cx+36,cy+24);x.stroke();
       }
       x.globalAlpha=1;
-      // 布料直紋陰影
+      // 布料直紋陰影 + 細織紋 + 刺繡小花
       for(let i=0;i<16;i++){
-        x.fillStyle=i%2?"rgba(120,95,60,0.05)":"rgba(255,255,255,0.06)";
+        x.fillStyle=i%2?"rgba(30,25,40,0.07)":"rgba(255,255,255,0.07)";
         x.fillRect(i*32,0,16,512);
+      }
+      x.strokeStyle="rgba(255,255,255,0.045)";x.lineWidth=1;
+      for(let i=0;i<512;i+=10){x.beginPath();x.moveTo(i,0);x.lineTo(i,512);x.stroke()}
+      for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+        const fx=85+col*170+(row%2)*70,fy=80+row*150;
+        x.globalAlpha=0.38;x.fillStyle="#e8c476";
+        for(let k=0;k<5;k++){const a=k/5*Math.PI*2;
+          x.beginPath();x.ellipse(fx+Math.cos(a)*9,fy+Math.sin(a)*9,6,3.6,a,0,7);x.fill()}
+        x.globalAlpha=0.85;x.fillStyle=accent;
+        x.beginPath();x.arc(fx,fy,2.4,0,7);x.fill();x.globalAlpha=1;
       }
       // 下擺紋樣帶（canvas 底部 = lathe v=0 下擺）
       x.fillStyle=accent;x.globalAlpha=0.30;x.fillRect(0,438,512,74);x.globalAlpha=1;
@@ -946,16 +985,52 @@ const BattleFX=(()=>{
     });
     return texCache[key];
   }
+  function scaleTexture(){ // 妖獸鱗片（灰階，材質 color 染色 + bump）
+    if(texCache.scale)return texCache.scale;
+    texCache.scale=canvasTex(512,(x)=>{
+      x.fillStyle="#b9b9b9";x.fillRect(0,0,512,512);
+      const R=34;
+      for(let row=0;row<9;row++)for(let col=0;col<9;col++){
+        const cx=col*R*1.7+(row%2)*R*0.85,cy=row*R*1.25;
+        const g=x.createRadialGradient(cx,cy-R*0.3,4,cx,cy,R*1.15);
+        g.addColorStop(0,"#e6e6e6");g.addColorStop(0.65,"#c9c9c9");g.addColorStop(1,"#9a9a9a");
+        x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0.08*Math.PI,0.92*Math.PI);x.fill();
+        x.strokeStyle="rgba(40,40,40,0.32)";x.lineWidth=3;x.stroke();
+        x.strokeStyle="rgba(255,255,255,0.5)";x.lineWidth=2;
+        x.beginPath();x.arc(cx,cy-4,R*0.72,0.25*Math.PI,0.75*Math.PI);x.stroke();
+      }
+    });
+    texCache.scale.wrapS=texCache.scale.wrapT=THREE.RepeatWrapping;
+    texCache.scale.repeat.set(1.6,1.1);
+    return texCache.scale;
+  }
+  function wingTexture(){ // 翼膜脈絡（白底，vertex color 漸層染色）
+    if(texCache.wing)return texCache.wing;
+    texCache.wing=canvasTex(512,(x)=>{
+      const g=x.createLinearGradient(0,0,512,512);
+      g.addColorStop(0,"#e8e8e8");g.addColorStop(1,"#ffffff");
+      x.fillStyle=g;x.fillRect(0,0,512,512);
+      x.strokeStyle="rgba(70,70,80,0.5)";x.lineCap="round";
+      for(let i=0;i<9;i++){x.lineWidth=5-i*0.35;x.beginPath();
+        x.moveTo(0,512);x.quadraticCurveTo(180+i*30,300-i*22,512,60+i*52);x.stroke()}
+      x.strokeStyle="rgba(70,70,80,0.28)";x.lineWidth=2;
+      for(let i=0;i<14;i++){x.beginPath();
+        x.moveTo(i*38,512);x.quadraticCurveTo(i*38+60,300,120+i*30,0);x.stroke()}
+      for(let i=0;i<260;i++){x.fillStyle="rgba(90,90,100,"+(0.05+Math.random()*0.1)+")";
+        x.beginPath();x.arc(Math.random()*512,Math.random()*512,1+Math.random()*3,0,7);x.fill()}
+    });
+    return texCache.wing;
+  }
   // 髮束/鬃毛：扁錐髮片，pivot 在根部、髮尖朝下（呼叫端旋轉定位）
   function strand(len,r,material){
     const pivot=grp(0,0,0);
-    const m=mesh(new THREE.ConeGeometry(r,len,14),material,0,-len/2,0);
+    const m=mesh(new THREE.ConeGeometry(r,len,18),material,0,-len/2,0);
     m.scale.z=0.42;m.rotation.z=Math.PI;pivot.add(m);
     return pivot;
   }
   // 披帛：漸層色帶（根部白 -> 尾端功法色），半透明
   function ribbonMesh(len,width){
-    const seg=14,pos=[],col=[],idx=[],factors=[];
+    const seg=24,pos=[],col=[],idx=[],factors=[];
     for(let i=0;i<=seg;i++){
       const t=i/seg,y=-len*t,z=-0.62*t*t-0.08*t,x=Math.sin(t*2.4)*0.055;
       pos.push(x-width/2,y,z,x+width/2,y,z);
@@ -995,20 +1070,20 @@ const BattleFX=(()=>{
 
   /* ---------- 主角 3D 人物 v0.6：修長比例/貼圖五官/分層長髮/月白仙袍 ---------- */
   const PALETTES={
-    sword:{robe:0x2e7fa8,robe2:0xf7f1e2,accent:0x4fd8c4,trim:0xe8c476,hair:0x232c3a},
-    body:{robe:0xb04a32,robe2:0xf8efe0,accent:0xff9a5a,trim:0xe8c476,hair:0x2c201a},
-    pill:{robe:0x4a9a5a,robe2:0xf5f3e2,accent:0xa8e063,trim:0xe8c476,hair:0x1f2c22},
+    sword:{robe:0x1e6a9c,robe2:0xf7f1e2,accent:0x4fd8c4,trim:0xe8c476,hair:0x232c3a},
+    body:{robe:0x9c3a24,robe2:0xf8efe0,accent:0xff9a5a,trim:0xe8c476,hair:0x2c201a},
+    pill:{robe:0x357a44,robe2:0xf5f3e2,accent:0xa8e063,trim:0xe8c476,hair:0x1f2c22},
     ally1:{robe:0x4a5fc0,robe2:0xf2f0ea,accent:0x57b8ff,trim:0xdfe6f2,hair:0x1a2338},
     ally2:{robe:0x8a4aa8,robe2:0xf7eef4,accent:0xc084fc,trim:0xe8c476,hair:0x2a1a33},
     ally3:{robe:0xc09a3a,robe2:0xfaf3dd,accent:0xffd94f,trim:0xfff0c0,hair:0x352716}};
   function buildHero3D(paletteKey){
     const P=PALETTES[paletteKey]||PALETTES.sword;
-    const robeTex=robeTexture(P.accent);
+    const robeTex=robeTexture(P.accent,P.robe);
     const skin=mat(0xffffff,{rough:0.5,physical:true,clearcoat:0.25,sheen:0.3,map:faceTexture()});
     const skinPlain=mat(0xf6c79c,{rough:0.52,physical:true,clearcoat:0.2,sheen:0.3});
-    const robe=mat(P.robe,{rough:0.58,physical:true,sheen:0.85,sheenColor:P.accent,map:robeTex,double:true});
+    const robe=mat(0xffffff,{rough:0.55,physical:true,sheen:0.35,sheenColor:0xd8f4ff,map:robeTex,bump:robeTex,bumpScale:0.25,double:true});
     const robePlain=mat(P.robe,{rough:0.6,physical:true,sheen:0.8,sheenColor:P.accent,double:true});
-    const robe2=mat(P.robe2,{rough:0.62,physical:true,sheen:0.9,sheenColor:0xfff2d8,map:robeTex,double:true});
+    const robe2=mat(0xffffff,{rough:0.6,physical:true,sheen:0.4,sheenColor:0xfff2d8,map:robeTexture(P.accent,P.robe2),bump:robeTex,bumpScale:0.2,double:true});
     const accent=mat(P.accent,{emissive:P.accent,ei:0.55,rough:0.4});
     const trim=mat(P.trim,{metal:0.75,rough:0.28,emissive:0x6a4a10,ei:0.3});
     const hairM=mat(P.hair,{rough:0.42,physical:true,sheen:1.0,sheenColor:0x8fb8d8,clearcoat:0.35});
@@ -1020,7 +1095,7 @@ const BattleFX=(()=>{
       pts.map(p=>new THREE.Vector2(p[0],p[1])),seg||28,phiStart||0,phiLen==null?Math.PI*2:phiLen);
 
     // 內袍下擺：lathe 順身曲線（腰->臀->下擺漸開），月白袍紋
-    const innerSkirt=mesh(lathe([[0.44,0.18],[0.375,0.55],[0.30,0.95],[0.245,1.25],[0.21,1.45],[0.19,1.62]],30),robe2,0,0,0);
+    const innerSkirt=mesh(lathe([[0.44,0.18],[0.40,0.38],[0.375,0.55],[0.335,0.78],[0.30,0.95],[0.268,1.12],[0.245,1.25],[0.225,1.37],[0.21,1.45],[0.19,1.62]],44),robe2,0,0,0);
     innerSkirt.scale.z=0.84;body.add(innerSkirt);
     const hemTrim=mesh(new THREE.TorusGeometry(0.44,0.016,10,44),trim,0,0.18,0);
     hemTrim.rotation.x=Math.PI/2;hemTrim.scale.y=0.84;body.add(hemTrim);
@@ -1054,10 +1129,10 @@ const BattleFX=(()=>{
     frontPivot.rotation.x=-0.10;addSway(frontPivot,0.05,"x");
 
     // 軀幹：lathe 修長腰身（腰 r0.175、胸 r0.235、肩寬約 0.62）
-    const torso=mesh(lathe([[0.175,1.52],[0.185,1.66],[0.215,1.82],[0.235,1.94],[0.205,2.04],[0.13,2.12]],30),robe2,0,0,0);
+    const torso=mesh(lathe([[0.175,1.52],[0.180,1.60],[0.185,1.66],[0.198,1.75],[0.215,1.82],[0.230,1.89],[0.235,1.94],[0.224,2.00],[0.205,2.04],[0.168,2.09],[0.13,2.12]],44),robe2,0,0,0);
     torso.scale.set(1.06,1,0.76);body.add(torso);
     // 外袍罩衫（背與兩側，前面交領開口）
-    const vest=mesh(lathe([[0.195,1.58],[0.205,1.72],[0.235,1.86],[0.252,1.96],[0.22,2.05],[0.145,2.12]],30,0.58,Math.PI*2-1.16),robe,0,0,0);
+    const vest=mesh(lathe([[0.195,1.58],[0.200,1.66],[0.205,1.72],[0.220,1.80],[0.235,1.86],[0.247,1.92],[0.252,1.96],[0.238,2.01],[0.22,2.05],[0.185,2.09],[0.145,2.12]],44,0.58,Math.PI*2-1.16),robe,0,0,0);
     vest.scale.set(1.06,1,0.76);body.add(vest);
     [-1,1].forEach(s=>{
       const shoulder=mesh(new THREE.SphereGeometry(0.13,24,16),robe,s*0.27,2.02,0);
@@ -1097,12 +1172,12 @@ const BattleFX=(()=>{
     // 手臂（肩->上臂 capsule->肘->寬袖 lathe 垂墜->手）
     function buildArm(side){
       const shoulder=grp(side*0.31,2.00,0);body.add(shoulder);
-      const upper=mesh(new THREE.CapsuleGeometry(0.055,0.34,6,18),robe2,side*0.03,-0.20,0);
+      const upper=mesh(new THREE.CapsuleGeometry(0.055,0.34,8,24),robe2,side*0.03,-0.20,0);
       upper.rotation.z=side*0.10;shoulder.add(upper);
       const capSleeve=mesh(new THREE.CylinderGeometry(0.085,0.135,0.26,22,1,true),robe,side*0.02,-0.10,0);
       capSleeve.rotation.z=side*0.12;shoulder.add(capSleeve);
       const elbow=grp(side*0.07,-0.42,0);shoulder.add(elbow);
-      const fore=mesh(new THREE.CapsuleGeometry(0.045,0.30,6,16),skinPlain,0,-0.18,0);
+      const fore=mesh(new THREE.CapsuleGeometry(0.045,0.30,8,22),skinPlain,0,-0.18,0);
       elbow.add(fore);
       const sleeve=mesh(lathe([[0.165,-0.50],[0.14,-0.38],[0.105,-0.20],[0.082,0.02]],24),robe,0,0,0);
       elbow.add(sleeve);
@@ -1110,8 +1185,18 @@ const BattleFX=(()=>{
       cuff.rotation.x=Math.PI/2;elbow.add(cuff);
       const cuffIn=mesh(new THREE.TorusGeometry(0.148,0.012,8,26),robe2,0,-0.465,0);
       cuffIn.rotation.x=Math.PI/2;elbow.add(cuffIn);
-      const hand=mesh(new THREE.SphereGeometry(0.052,18,14),skinPlain,0,-0.56,0.01);
+      const hand=mesh(new THREE.SphereGeometry(0.052,24,18),skinPlain,0,-0.56,0.01);
       hand.scale.set(0.8,1.3,0.55);elbow.add(hand);
+      // 手指：四指分節微彎 + 拇指（握劍/結印都看得出手指）
+      for(let fi=0;fi<4;fi++){
+        const fx=(fi-1.5)*0.020;
+        const f1=mesh(new THREE.CapsuleGeometry(0.0095,0.045,4,10),skinPlain,fx,-0.645,0.018);
+        f1.rotation.x=0.55;elbow.add(f1);
+        const f2=mesh(new THREE.CapsuleGeometry(0.0085,0.034,4,10),skinPlain,fx,-0.685,0.042);
+        f2.rotation.x=1.15;elbow.add(f2);
+      }
+      const thumb=mesh(new THREE.CapsuleGeometry(0.0105,0.042,4,10),skinPlain,side*-0.038,-0.60,0.035);
+      thumb.rotation.z=side*0.7;thumb.rotation.x=0.4;elbow.add(thumb);
       return {shoulder,elbow,hand};
     }
     const armR=buildArm(1),armL=buildArm(-1);
@@ -1121,17 +1206,24 @@ const BattleFX=(()=>{
     // 腿部（髖->大腿 capsule->膝->小腿->雲靴），飛行拖尾姿態
     function buildLeg(side){
       const hip=grp(side*0.11,1.32,0);body.add(hip);
-      const thigh=mesh(new THREE.CapsuleGeometry(0.075,0.46,6,18),robe2,0,-0.28,0);
+      const thigh=mesh(new THREE.CapsuleGeometry(0.075,0.46,8,24),robe2,0,-0.28,0);
       hip.add(thigh);
       const knee=grp(0,-0.56,0);hip.add(knee);
-      const shin=mesh(new THREE.CapsuleGeometry(0.055,0.42,6,16),dark,0,-0.25,0);
+      const shin=mesh(new THREE.CapsuleGeometry(0.055,0.42,8,22),dark,0,-0.25,0);
       knee.add(shin);
       const bootTrim=mesh(new THREE.TorusGeometry(0.062,0.014,8,22),trim,0,-0.44,0);
       bootTrim.rotation.x=Math.PI/2;knee.add(bootTrim);
       const boot=mesh(new THREE.SphereGeometry(0.075,18,12),dark,0,-0.54,0.06);
       boot.scale.set(0.85,0.55,1.9);knee.add(boot);
-      const toe=mesh(new THREE.ConeGeometry(0.032,0.11,12),trim,0,-0.50,0.20);
+      const toe=mesh(new THREE.ConeGeometry(0.032,0.11,16),trim,0,-0.50,0.20);
       toe.rotation.x=1.05;knee.add(toe);
+      // 雲靴：鞋底 + 護脛金紋 + 靴口繡邊
+      const sole=mesh(new THREE.BoxGeometry(0.115,0.028,0.30),mat(0x1e2a33,{rough:0.85}),0,-0.575,0.07);
+      knee.add(sole);
+      const shinGuard=mesh(new THREE.CylinderGeometry(0.062,0.052,0.30,20,1,true,-0.7,1.4),trim,0,-0.28,0.012);
+      knee.add(shinGuard);
+      const bootBand=mesh(new THREE.TorusGeometry(0.058,0.010,8,22),accent,0,-0.40,0);
+      bootBand.rotation.x=Math.PI/2;knee.add(bootBand);
       hip.rotation.x=0.28;knee.rotation.x=-0.38;
       return {hip,knee};
     }
@@ -1140,33 +1232,36 @@ const BattleFX=(()=>{
     const head=grp(0,2.40,0);body.add(head);
     const neck=mesh(new THREE.CapsuleGeometry(0.05,0.12,6,16),skinPlain,0,-0.20,0);
     head.add(neck);
-    const face=mesh(new THREE.SphereGeometry(0.155,32,24),skin,0,0,0);
+    const face=mesh(new THREE.SphereGeometry(0.155,48,34),skin,0,0,0);
     face.scale.set(0.92,1.12,0.94);head.add(face);
     [-1,1].forEach(s=>{
       const ear=mesh(new THREE.SphereGeometry(0.032,14,10),skinPlain,s*0.142,-0.01,0);
       ear.scale.set(0.45,1,0.65);head.add(ear);
     });
-    const hairCap=mesh(new THREE.SphereGeometry(0.170,32,22,0,Math.PI*2,0,1.85),hairM,0,0.045,-0.038);
+    const hairCap=mesh(new THREE.SphereGeometry(0.170,48,32,0,Math.PI*2,0,1.85),hairM,0,0.045,-0.038);
     hairCap.scale.set(0.97,1.10,1.0);hairCap.rotation.x=-0.18;head.add(hairCap);
-    // 瀏海髮片（斜分 5 片）
-    [[-0.105,0.20,0.42],[-0.055,0.17,0.22],[0,0.155,0.02],[0.055,0.17,-0.20],[0.105,0.21,-0.40]]
-    .forEach(([fx,len,tilt])=>{
-      const fr=strand(len,0.044,hairM);
+    const hairM2=mat(P.hair,{rough:0.38,physical:true,sheen:1.0,sheenColor:0xbfe0ff,clearcoat:0.45});
+    hairM2.color.multiplyScalar(1.7); // 髮束高光層
+    // 瀏海髮片（斜分 9 片細髮）
+    [[-0.125,0.22,0.5],[-0.095,0.20,0.36],[-0.065,0.18,0.24],[-0.033,0.165,0.12],[0,0.155,0.02],
+     [0.033,0.165,-0.12],[0.065,0.18,-0.24],[0.095,0.20,-0.36],[0.125,0.22,-0.5]]
+    .forEach(([fx,len,tilt],fi)=>{
+      const fr=strand(len,0.030,fi%2?hairM2:hairM);
       fr.position.set(fx,0.145,0.115-Math.abs(fx)*0.35);
       fr.rotation.z=tilt;fr.rotation.x=-0.16;head.add(fr);
     });
     // 兩側鬢髮束（sway）
     [-1,1].forEach(s=>{
-      [[0.15,0.03,0.56],[0.155,-0.05,0.44]].forEach(([lx,lz,len],i)=>{
-        const lock=strand(len,0.05-i*0.008,hairM);
+      [[0.15,0.05,0.62],[0.155,0.0,0.52],[0.15,-0.06,0.42]].forEach(([lx,lz,len],i)=>{
+        const lock=strand(len,0.038-i*0.006,i%2?hairM2:hairM);
         lock.position.set(s*lx,0.07,lz);lock.rotation.z=s*0.07;
         head.add(lock);addSway(lock,0.07,"z");
       });
     });
     // 背後長髮 7 束垂到腰下（sway）
-    for(let i=0;i<7;i++){
-      const t=i/6-0.5,len=0.98+0.22*(1-Math.abs(t)*1.6);
-      const back=strand(len,0.056,hairM);
+    for(let i=0;i<13;i++){
+      const t=i/12-0.5,len=0.98+0.24*(1-Math.abs(t)*1.6);
+      const back=strand(len,0.040,i%2?hairM2:hairM);
       back.position.set(t*0.24,0.10,-0.145+Math.abs(t)*0.03);
       back.rotation.x=0.15;back.rotation.z=t*0.22;
       head.add(back);addSway(back,0.06,"x");
@@ -1188,6 +1283,25 @@ const BattleFX=(()=>{
     for(let i=0;i<3;i++){
       const bead=mesh(new THREE.SphereGeometry(0.016-i*0.002,10,8),accent,0.165,0.20-i*0.045,-0.02);
       head.add(bead);
+    }
+    // v0.7 細節：胸前玉飾鏈、肩部金紋弧、內裙褶線、腰側雙流蘇、背後蝴蝶結
+    const chestGem=mesh(new THREE.OctahedronGeometry(0.042),
+      mat(P.accent,{emissive:P.accent,ei:1.5,flat:true}),0,1.98,0.185);
+    body.add(chestGem);
+    [-1,1].forEach(s=>{
+      body.add(tubeBetween({x:s*0.13,y:2.09,z:0.13},{x:0,y:2.01,z:0.185},0.008,trim));
+      const shArc=mesh(new THREE.TorusGeometry(0.145,0.011,8,26,Math.PI*0.9),trim,s*0.27,2.03,0);
+      shArc.rotation.set(0.4,s*0.5,s*1.9);body.add(shArc);
+      const sideTas=strand(0.34,0.030,mat(0xd94f6a,{rough:0.85}));
+      sideTas.position.set(s*0.20,1.52,0.05);body.add(sideTas);addSway(sideTas,0.08,"z");
+      const bow=mesh(new THREE.ConeGeometry(0.085,0.22,18),robePlain,s*0.11,1.66,-0.20);
+      bow.rotation.z=s*1.25;bow.scale.z=0.45;body.add(bow);
+    });
+    for(let i=0;i<10;i++){ // 內裙褶線（金線縱紋）
+      const a=(i/10)*Math.PI*2;
+      body.add(tubeBetween(
+        {x:Math.sin(a)*0.20,y:1.58,z:Math.cos(a)*0.17},
+        {x:Math.sin(a)*0.435,y:0.22,z:Math.cos(a)*0.365},0.006,trim));
     }
     // 腳下飛劍 + 環繞法寶飛劍 + 靈氣光環 + 施法劍陣
     const flySword=buildSword3D(P.accent,true);
@@ -1234,35 +1348,39 @@ const BattleFX=(()=>{
   function recolorHero(actor,paletteKey){
     const P=PALETTES[paletteKey];if(!P||!actor)return;
     actor.paletteKey=paletteKey;
-    actor.parts.robe.color.setHex(P.robe);
-    actor.parts.robe.map=robeTexture(P.accent);actor.parts.robe.needsUpdate=true;
+    actor.parts.robe.map=robeTexture(P.accent,P.robe);
+    actor.parts.robe.bumpMap=actor.parts.robe.map;actor.parts.robe.needsUpdate=true;
     actor.parts.robePlain.color.setHex(P.robe);
-    actor.parts.robe2.color.setHex(P.robe2);
-    actor.parts.robe2.map=robeTexture(P.accent);actor.parts.robe2.needsUpdate=true;
+    actor.parts.robe2.map=robeTexture(P.accent,P.robe2);actor.parts.robe2.needsUpdate=true;
     actor.parts.hairM.color.setHex(P.hair);
     setTechColor(actor,actor.techColor==null?P.accent:actor.techColor);
   }
 
   /* ---------- 妖獸 / 妖王 3D 模型 v0.6：流線身形/分層鬃毛/漸層翼膜/彎曲分節角 ---------- */
   function buildBeast3D(){
-    const hide=mat(0x4a6ea8,{rough:0.55,physical:true,sheen:0.7,sheenColor:0x9fd0ff});
-    const hide2=mat(0x7aa2cc,{rough:0.6,physical:true,sheen:0.7,sheenColor:0xbfe0ff});
+    const hide=mat(0x4a6ea8,{rough:0.5,physical:true,sheen:0.3,sheenColor:0x9fd0ff,map:scaleTexture(),bump:scaleTexture(),bumpScale:0.7});
+    const hide2=mat(0x7aa2cc,{rough:0.55,physical:true,sheen:0.3,sheenColor:0xbfe0ff,map:scaleTexture(),bump:scaleTexture(),bumpScale:0.55});
     const belly=mat(0xd8e4ee,{rough:0.75});
     const bone=mat(0xf2e8d0,{rough:0.45});
     const crystal=mat(0x57b8ff,{emissive:0x57b8ff,ei:1.5,rough:0.25,metal:0.3,flat:true});
     const eyeM=mat(0xffd94f,{emissive:0xff9a1e,ei:2.2,rough:0.2});
     const maneM=mat(0x35507e,{rough:0.5,physical:true,sheen:0.9,sheenColor:0x57b8ff});
-    const wingM=mat(0xffffff,{vertexColors:true,rough:0.55,double:true,transparent:true,opacity:0.94,
-      physical:true,sheen:0.8});
+    const wingM=mat(0xffffff,{vertexColors:true,rough:0.5,double:true,transparent:true,opacity:0.96,
+      physical:true,sheen:0.8,map:wingTexture(),bump:wingTexture(),bumpScale:0.5});
     const root=grp(0,0,0),body=grp(0,0,0);root.add(body);
     // 流線軀幹（capsule）+ 胸膛 + 淺色腹
-    const torso=mesh(new THREE.CapsuleGeometry(0.54,0.95,8,26),hide,0,0,0);
+    const torso=mesh(new THREE.CapsuleGeometry(0.54,0.95,10,36),hide,0,0,0);
     torso.rotation.z=Math.PI/2;torso.scale.set(0.92,1,0.84);body.add(torso);
-    const chest=mesh(new THREE.SphereGeometry(0.56,26,18),hide2,-0.62,0.04,0);
+    const chest=mesh(new THREE.SphereGeometry(0.56,36,26),hide2,-0.62,0.04,0);
     chest.scale.set(1,0.95,0.86);body.add(chest);
     const bellyM=mesh(new THREE.SphereGeometry(0.54,24,16),belly,-0.02,-0.32,0);
     bellyM.scale.set(1.3,0.6,0.7);body.add(bellyM);
-    const neck=mesh(new THREE.CapsuleGeometry(0.33,0.48,8,22),hide2,-0.82,0.30,0);
+    // 肌肉層：肩胛/臀部隆起
+    [[-0.58,0.30],[0.58,0.30],[-0.58,-0.30],[0.58,-0.30]].forEach(([mx,mz])=>{
+      const mus=mesh(new THREE.SphereGeometry(0.30,26,18),hide,mx,0.10,mz);
+      mus.scale.set(1.15,0.95,0.62);body.add(mus);
+    });
+    const neck=mesh(new THREE.CapsuleGeometry(0.33,0.48,10,28),hide2,-0.82,0.30,0);
     neck.rotation.z=1.0;body.add(neck);
     // 背脊骨刺 + 元素水晶
     for(let i=0;i<6;i++){
@@ -1276,17 +1394,22 @@ const BattleFX=(()=>{
     }
     // 頭：顱/吻/下顎/獠牙/發光眼/眉骨/彎曲分節角/耳/分層鬃毛
     const head=grp(-1.22,0.44,0);body.add(head);
-    const skull=mesh(new THREE.SphereGeometry(0.44,28,20),hide2,0,0,0);
+    const skull=mesh(new THREE.SphereGeometry(0.44,40,28),hide2,0,0,0);
     skull.scale.set(1.08,0.92,0.86);head.add(skull);
-    const muzzle=mesh(new THREE.SphereGeometry(0.30,24,16),hide,-0.40,-0.12,0);
+    const muzzle=mesh(new THREE.SphereGeometry(0.30,32,22),hide,-0.40,-0.12,0);
     muzzle.scale.set(1.18,0.66,0.76);head.add(muzzle);
     const nose=mesh(new THREE.SphereGeometry(0.10,18,12),mat(0x5a3442,{rough:0.45}),-0.70,-0.04,0);
     nose.scale.set(0.9,0.72,1.15);head.add(nose);
     const jaw=grp(-0.10,-0.30,0);head.add(jaw);
     const jawM=mesh(new THREE.CapsuleGeometry(0.095,0.36,6,16),hide,-0.26,-0.03,0);
     jawM.rotation.z=Math.PI/2;jawM.scale.z=1.5;jaw.add(jawM);
+    // 齒列：上顎小齒一排
+    for(let ti=0;ti<6;ti++){
+      const tooth=mesh(new THREE.ConeGeometry(0.020,0.10,10),bone,-0.66+ti*0.075,-0.27,(ti%2?0.10:-0.10));
+      tooth.rotation.x=Math.PI;head.add(tooth);
+    }
     [-1,1].forEach(s=>{
-      const fang=mesh(new THREE.ConeGeometry(0.045,0.30,12),bone,-0.58,-0.30,s*0.14);
+      const fang=mesh(new THREE.ConeGeometry(0.045,0.30,16),bone,-0.58,-0.30,s*0.14);
       fang.rotation.x=Math.PI;head.add(fang);
       const fang2=mesh(new THREE.ConeGeometry(0.036,0.20,12),bone,-0.50,0.04,s*0.13);
       jaw.add(fang2);
@@ -1362,8 +1485,10 @@ const BattleFX=(()=>{
     // 四肢（capsule 上下段 + 爪）
     function buildLeg(x,z){
       const pivot=grp(x,-0.46,z);body.add(pivot);
-      const upper=mesh(new THREE.CapsuleGeometry(0.14,0.34,6,18),hide,0,-0.24,0);
+      const upper=mesh(new THREE.CapsuleGeometry(0.14,0.34,8,24),hide,0,-0.24,0);
       pivot.add(upper);
+      const thighMus=mesh(new THREE.SphereGeometry(0.19,24,16),hide,0.02,-0.16,0);
+      thighMus.scale.set(0.95,1.35,0.8);pivot.add(thighMus);
       const lower=grp(0,-0.50,0);pivot.add(lower);
       const shin=mesh(new THREE.CapsuleGeometry(0.09,0.32,6,16),hide2,0.04,-0.20,0);
       shin.rotation.z=0.16;lower.add(shin);
@@ -1411,10 +1536,10 @@ const BattleFX=(()=>{
     actor.aura.material.userData.baseEmissive=hex;
     actor.crown.visible=!!boss;
     // 明亮不濁的元素配色
-    const hides={sword:[0x4a6ea8,0x7aa2cc],fire:[0xa84a30,0xd97a4a],thunder:[0x6a4a9e,0x9a72cc]};
+    const hides={sword:[0x2e5a96,0x5a8ac2],fire:[0x96381e,0xc25e30],thunder:[0x55348c,0x8662bc]};
     const h=hides[element]||hides.thunder;
     actor.parts.hide.color.setHex(h[0]);actor.parts.hide2.color.setHex(h[1]);
-    actor.parts.maneM.color.setHex(h[0]);
+    actor.parts.maneM.color.setHex(h[0]);actor.parts.maneM.color.multiplyScalar(0.5);
     if(actor.parts.maneM.sheenColor)actor.parts.maneM.sheenColor.setHex(hex);
     // 翼膜漸層：根部體色 -> 翼尖元素亮色
     const rootC=new THREE.Color(h[0]),tipC=new THREE.Color(hex);
@@ -1449,12 +1574,12 @@ const BattleFX=(()=>{
   /* ---------- 場景：天空漸層/遠山宗門/雲海/靈氣粒子/光影 ---------- */
   function buildEnvironment(sc){
     const S=sc.threeScene;
-    S.fog=new THREE.Fog(0xa8cfe0,16,40);
+    S.fog=new THREE.Fog(0x9fc6dc,19,46);
     // 天空穹頂（頂點色漸層）
-    const skyGeo=new THREE.SphereGeometry(38,32,20);
+    const skyGeo=new THREE.SphereGeometry(38,48,28);
     const posA=skyGeo.attributes.position,colors=[];
-    const top=new THREE.Color(0x2e6ea8),mid=new THREE.Color(0x7fbde4),
-      low=new THREE.Color(0xffe0ae),bot=new THREE.Color(0x6fa8c4);
+    const top=new THREE.Color(0x1d5a96),mid=new THREE.Color(0x5ea8d8),
+      low=new THREE.Color(0xffd9a0),bot=new THREE.Color(0x4f8ab0);
     for(let i=0;i<posA.count;i++){
       const y=posA.getY(i)/38;
       const c=y>0.25?mid.clone().lerp(top,(y-0.25)/0.75)
@@ -1490,6 +1615,16 @@ const BattleFX=(()=>{
         floor.castShadow=false;g.add(floor);
         const roof=mesh(new THREE.ConeGeometry(w*0.92,0.42,4),roofM,0,0.70+i*0.66,0);
         roof.rotation.y=Math.PI/4;roof.castShadow=false;g.add(roof);
+        // 飛簷翹角 + 簷下燈籠
+        [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([ex,ez])=>{
+          const eave=mesh(new THREE.ConeGeometry(0.07,0.30,8),roofM,ex*w*0.62,0.62+i*0.66,ez*w*0.62);
+          eave.rotation.set(ez*0.7,0,-ex*0.7);eave.castShadow=false;g.add(eave);
+        });
+        [-1,1].forEach(sd=>{
+          const lant=mesh(new THREE.SphereGeometry(0.055,12,10),
+            mat(0xff9a5a,{emissive:0xff7a2a,ei:1.8}),sd*w*0.55,0.42+i*0.66,w*0.55);
+          lant.scale.y=1.25;lant.castShadow=false;g.add(lant);
+        });
         for(let k=-1;k<=1;k++){
           const win=mesh(new THREE.BoxGeometry(0.09,0.14,0.03),winM,k*w*0.28,0.26+i*0.66,w/2+0.01);
           win.castShadow=false;g.add(win);
@@ -1502,8 +1637,9 @@ const BattleFX=(()=>{
     sc.pagodas=[pagoda(-7.6,1.7,-9,1.15),pagoda(8.2,2.3,-10,0.9),pagoda(4.8,-0.4,-12,0.7)];
     // 雲海多層（扁球雲團，不同深度速度捲動）
     sc.clouds=[];
-    const cloudMats=[0xffffff,0xf2f8fc,0xdcecf4].map(c=>
-      mat(c,{rough:1,transparent:true,opacity:0.88}));
+    const cloudMats=[0xffffff,0xeef6fa,0xcfe2ee].map(c=>
+      mat(c,{rough:1,transparent:true,opacity:0.92,physical:true,sheen:0.6,sheenColor:0xffe0ae}));
+    const cloudShade=mat(0x9fc0d4,{rough:1,transparent:true,opacity:0.85});
     for(let layer=0;layer<3;layer++){
       for(let i=0;i<7;i++){
         const g=grp(-13+i*4.1+Math.random()*1.4,
@@ -1513,6 +1649,9 @@ const BattleFX=(()=>{
           const puff=mesh(new THREE.SphereGeometry(0.75+Math.random()*0.65,16,11),
             cloudMats[layer],k*0.85-n*0.4,Math.random()*0.22,Math.random()*0.5-0.25);
           puff.scale.y=0.42;puff.castShadow=false;puff.receiveShadow=true;g.add(puff);
+          const shadePuff=mesh(new THREE.SphereGeometry(0.62+Math.random()*0.5,16,11),
+            cloudShade,k*0.85-n*0.4+0.2,-0.22,Math.random()*0.4-0.2);
+          shadePuff.scale.y=0.36;shadePuff.castShadow=false;g.add(shadePuff);
         }
         g.userData={speed:0.22+layer*0.20,layer};
         S.add(g);sc.clouds.push(g);
@@ -1532,17 +1671,17 @@ const BattleFX=(()=>{
     shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.y=-1.28;
     shadowPlane.receiveShadow=true;S.add(shadowPlane);
     // 光影：半球光 + 方向光（陰影）+ 靈氣點光
-    const hemi=new THREE.HemisphereLight(0xeaf6ff,0x8fb8c8,1.15);S.add(hemi);
-    const sun=new THREE.DirectionalLight(0xfff2d8,2.0);
+    const hemi=new THREE.HemisphereLight(0xeaf6ff,0x7fa8bc,0.55);S.add(hemi);
+    const sun=new THREE.DirectionalLight(0xfff2d8,1.55);
     sun.position.set(5,9,6);sun.castShadow=true;
-    sun.shadow.mapSize.set(1024,1024);
+    sun.shadow.mapSize.set(2048,2048);
     sun.shadow.camera.left=-7;sun.shadow.camera.right=7;
     sun.shadow.camera.top=7;sun.shadow.camera.bottom=-5;
     sun.shadow.camera.far=30;sun.shadow.bias=-0.0008;
     S.add(sun);sc.sun=sun;
-    const rim=new THREE.DirectionalLight(0x7fe8ff,1.1); // 青色 rim light（左後）
+    const rim=new THREE.DirectionalLight(0x7fe8ff,0.85); // 青色 rim light（左後）
     rim.position.set(-6,4,-5);S.add(rim);sc.rim=rim;
-    const fill=new THREE.DirectionalLight(0xffffff,0.45); // 正面柔和 fill，讓臉看得見
+    const fill=new THREE.DirectionalLight(0xffffff,0.30); // 正面柔和 fill，讓臉看得見
     fill.position.set(-3,2.5,8);S.add(fill);sc.fill=fill;
     // 靈氣粒子（Points 池，含爆發/拖尾/消散）
     const MAXP=420;
@@ -1621,7 +1760,7 @@ const BattleFX=(()=>{
     if(aspect<0.85)sc.layout={heroX:-1.55,enemyX:1.35,camZ:9.0,heroScale:1.22,enemyScale:0.78};
     else if(aspect<1.25)sc.layout={heroX:-1.95,enemyX:1.55,camZ:7.6,heroScale:1.28,enemyScale:0.86};
     else sc.layout={heroX:-2.30,enemyX:1.75,camZ:7.0,heroScale:1.32,enemyScale:0.92};
-    if(sc.hero){sc.hero.base.x=sc.layout.heroX;sc.hero.base.y=0.02;
+    if(sc.hero){sc.hero.base.x=sc.layout.heroX;sc.hero.base.y=-0.20;
       sc.hero.root.scale.set(sc.layout.heroScale,sc.layout.heroScale,sc.layout.heroScale)}
     if(sc.enemy)sc.enemy.base.x=sc.layout.enemyX;
     sc.allies.forEach((a,i)=>{
@@ -1643,7 +1782,7 @@ const BattleFX=(()=>{
     else if(THREE.sRGBEncoding!==undefined)sc.renderer.outputEncoding=THREE.SRGBEncoding;
     if(THREE.ACESFilmicToneMapping!==undefined){
       sc.renderer.toneMapping=THREE.ACESFilmicToneMapping;
-      sc.renderer.toneMappingExposure=1.12;
+      sc.renderer.toneMappingExposure=1.0;
     }
     sc.threeScene=new THREE.Scene();
     sc.camera=new THREE.PerspectiveCamera(42,1.2,0.1,90);

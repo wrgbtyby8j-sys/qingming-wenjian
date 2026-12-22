@@ -490,9 +490,9 @@ async function waitFor(fn, timeoutMs, label) {
       `traversal=${trav.status} missing=${missing.status}`);
 
     const homeHtml = await (await fetch(base + '/')).text();
-    check('首頁含 v0.6 真 3D 空戰引擎與功法頁籤（Three.js/buildHero3D/page-tech/tech_synthesize）',
+    check('首頁含 v0.7 精細 3D 空戰引擎與功法頁籤（Three.js/buildHero3D/page-tech/tech_synthesize）',
       homeHtml.includes('battleCanvas') && homeHtml.includes('teamCanvas')
-      && homeHtml.includes('v0.6-threejs-procedural-3d') && homeHtml.includes('buildHero3D')
+      && homeHtml.includes('v0.7-threejs-detailed-3d') && homeHtml.includes('buildHero3D')
       && homeHtml.includes('buildBeast3D') && homeHtml.includes('three.min.js')
       && homeHtml.includes('BattleFX') && homeHtml.includes('fxOverlay')
       && homeHtml.includes('page-tech') && homeHtml.includes('tech_synthesize')
@@ -536,8 +536,8 @@ async function waitFor(fn, timeoutMs, label) {
 
     // GM stats 版本
     const stats = await (await fetch(base + '/api/stats')).json();
-    check('GM 數據：線上/帳號/角色/版本 0.6.0',
-      stats.online === 2 && stats.accounts === 2 && stats.characters === 2 && stats.version === '0.6.0',
+    check('GM 數據：線上/帳號/角色/版本 0.7.0',
+      stats.online === 2 && stats.accounts === 2 && stats.characters === 2 && stats.version === '0.7.0',
       JSON.stringify({ online: stats.online, version: stats.version }));
 
     // 重啟保存

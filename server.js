@@ -695,7 +695,7 @@ function stats() {
     characters: db.prepare('SELECT COUNT(*) c FROM characters').get().c,
     uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
     monsters: players.size, teams: teams.size,
-    worldBoss: worldBossState(), version: '0.6.0', serverTime: new Date().toISOString() };
+    worldBoss: worldBossState(), version: '0.7.0', serverTime: new Date().toISOString() };
 }
 const ASSET_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
   '.webp': 'image/webp', '.svg': 'image/svg+xml' };

@@ -1,5 +1,13 @@
 # 測試紀錄
 
+## v0.7（2026-12-22）
+指令：`npm test` 結果：**71 PASS, 0 FAIL，約 60 秒**（首頁 v0.7 引擎標記
+v0.7-threejs-detailed-3d、GM 版本 0.7.0，其餘系統全過）。
+截圖自檢：headless Chromium 實際登入本機版截圖（screenshots/v06-battle.png
+對照、v07-battle.png、v07-hero-closeup.png、v07-beast-closeup.png、
+v07-portrait.png），看過人物臉/比例/頭髮/袍層、妖獸鱗片翼膜、場景光影；
+依截圖修正紋理密度、sheen 泛白與光照過曝。
+
 ## v0.6（2026-12-21）
 指令：`npm test`（雙模擬客戶端、暫存資料庫、重啟保存、舊 schema 遷移驗證）
 結果：**71 項全 PASS，耗時約 57 秒**，在 v0.5 基礎上新增/更新：功法圖鑑下發
